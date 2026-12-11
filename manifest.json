@@ -1,0 +1,16 @@
+{
+  "name": "МОЯ POS • Терминал",
+  "short_name": "МОЯ POS",
+  "start_url": "/terminal/",
+  "scope": "/terminal/",
+  "display": "standalone",
+  "background_color": "#0b132b",
+  "theme_color": "#1c2541",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

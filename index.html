@@ -1,0 +1,3512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>МОЯ POS • Терминал</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: #0b132b; color: #f8fafc; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+header { background: #1c2541; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #3a506b; flex-shrink: 0; gap: 6px; flex-wrap: wrap; }
+.logo { font-size: 15px; font-weight: 800; color: #38bdf8; white-space: nowrap; }
+.h-meta { display: flex; gap: 6px; font-size: 11px; font-weight: 700; align-items: center; flex-wrap: wrap; }
+.badge { background: #0f172a; border: 1px solid #334155; padding: 5px 8px; border-radius: 8px; color: #38bdf8; }
+.btn-top { background: #334155; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 38px; }
+.btn-top:active { opacity: 0.85; }
+
+.screen { display: none; flex: 1; flex-direction: column; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; max-width: 950px; margin: 0 auto; width: 100%; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; max-width: 1050px; margin: 0 auto; width: 100%; }
+
+.btn-role { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 20px 14px; text-align: center; cursor: pointer; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; transition: 0.15s; }
+.btn-role:active { background: #2563eb !important; border-color: #38bdf8; }
+.role-title { font-size: 17px; font-weight: 800; }
+.role-desc { font-size: 12px; color: #94a3b8; }
+
+.shift-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 950px; margin: 0 auto 14px; width: 100%; }
+.btn-sh-o { background: #16a34a; color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 46px; }
+.btn-sh-c { background: #dc2626; color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 46px; }
+
+.block-h { font-size: 12px; text-transform: uppercase; color: #38bdf8; font-weight: 800; margin: 14px 0 8px; border-bottom: 1px solid #334155; padding-bottom: 4px; max-width: 1050px; width: 100%; margin-left: auto; margin-right: auto; }
+.btn-nav { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; text-align: left; cursor: pointer; color: #fff; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; }
+.btn-nav:active { background: #2563eb !important; }
+
+/* КАССА (SPLIT-SCREEN POS) */
+.kassa-wrap { display: flex; flex-direction: row; flex: 1; height: 100%; min-height: 0; overflow: hidden; margin: 0; }
+.kassa-l { flex: 0 0 64%; width: 64%; display: flex; flex-direction: column; background: #0f172a; border-right: 2px solid #334155; min-width: 0; height: 100%; overflow: hidden; }
+.c-tab { background: #334155; color: #fff; border: none; padding: 9px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.c-tab.active { background: #2563eb; }
+
+.kassa-catalog-body { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
+.kassa-tree { width: 100%; background: #162032; border-bottom: 1px solid #334155; display: flex; flex-direction: column; flex-shrink: 0; }
+.kassa-cats-row { display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.kassa-subs-row { display: flex; gap: 6px; padding: 6px 10px; background: #0f172a; border-top: 1px solid #1e293b; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.kassa-cats-row::-webkit-scrollbar, .kassa-subs-row::-webkit-scrollbar { display: none; }
+
+.tree-cat { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 8px 12px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.tree-cat.active { background: #2563eb; border-color: #38bdf8; }
+.tree-sub { background: #162032; color: #94a3b8; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.tree-sub.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+.prods-g { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch; align-content: start; }
+.card-p { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 8px; text-align: center; cursor: pointer; color: #fff; display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; }
+.card-p:active { background: #2d3748; }
+
+.kassa-r { flex: 0 0 36%; width: 36%; display: flex; flex-direction: column; background: #1c2541; min-width: 0; height: 100%; overflow: hidden; }
+.r-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px; }
+.r-row { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 9px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; gap: 6px; }
+.qty-btn { background: #334155; color: #fff; border: none; width: 28px; height: 28px; border-radius: 6px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.k-foot { flex-shrink: 0; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: #0f172a; border-top: 2px solid #334155; }
+
+/* ДОЛЖНИКИ */
+.debt-wrap { display: flex; gap: 12px; max-width: 1200px; margin: 0 auto; width: 100%; flex: 1; min-height: 0; }
+.debt-left { flex: 4; background: #1e293b; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; overflow-y: auto; min-width: 270px; }
+.debt-right { flex: 6; display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 290px; }
+.debt-tiles-panel { background: #1e293b; border-radius: 12px; padding: 12px; max-height: 44%; display: flex; flex-direction: column; overflow: hidden; }
+.debt-tiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; overflow-y: auto; padding-right: 4px; }
+.debt-tile { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: 0.15s; min-height: 74px; justify-content: center; }
+.debt-tile.active { background: #1d4ed8; border-color: #38bdf8; }
+.debt-history-panel { flex: 1; background: #1e293b; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; overflow: hidden; min-height: 220px; }
+
+.quick-amt-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
+.btn-q { background: #334155; color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 36px; }
+.btn-q:active { background: #2563eb; }
+
+.box-form { background: #1e293b; border-radius: 12px; padding: 14px; max-width: 780px; margin: 0 auto 12px; width: 100%; }
+.fg { margin-bottom: 10px; }
+.fg label { font-size: 12px; color: #94a3b8; font-weight: 700; margin-bottom: 4px; display: block; }
+.fg input, .fg select, .fg textarea { width: 100%; padding: 11px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px; min-height: 44px; }
+.f-submit { width: 100%; padding: 13px; background: #2563eb; border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 8px; min-height: 46px; }
+
+.pop-pay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); align-items: center; justify-content: center; z-index: 999; padding: 12px; }
+.pop-box { background: #1e293b; padding: 18px; border-radius: 14px; width: 100%; max-width: 440px; text-align: center; }
+.pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.btn-p-type { padding: 16px 8px; border: none; border-radius: 8px; font-weight: 700; color: #fff; cursor: pointer; font-size: 14px; min-height: 52px; }
+
+.tbl-c { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; margin-top: 6px; }
+.tbl-c th { background: #1c2541; padding: 10px 8px; color: #94a3b8; font-weight: 700; border-bottom: 2px solid #334155; white-space: nowrap; position: sticky; top: 0; }
+.tbl-c td { padding: 10px 8px; border-bottom: 1px solid #0f172a; white-space: nowrap; }
+
+.ing-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; background: #0f172a; padding: 8px; border-radius: 8px; }
+
+/* БУМАЖНЫЙ КАССОВЫЙ ЧЕК */
+.receipt-paper { background: #fff; color: #111827; padding: 16px 14px; border-radius: 8px; font-family: "Courier New", Courier, monospace; font-size: 12px; line-height: 1.45; text-align: left; max-height: 62vh; overflow-y: auto; border: 1px dashed #94a3b8; }
+.receipt-center { text-align: center; }
+.receipt-line { border-top: 1px dashed #6b7280; margin: 8px 0; }
+.receipt-row { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; }
+
+@media print {
+body * { visibility: hidden !important; }
+#receiptPrintable, #receiptPrintable * { visibility: visible !important; }
+#receiptPrintable { position: fixed; left: 0; top: 0; width: 100%; max-height: none; border: none; padding: 6px; }
+}
+
+@media (max-width: 820px) {
+.debt-wrap { flex-direction: column; overflow-y: auto; }
+.debt-left, .debt-right { flex: none; min-width: 0; }
+.debt-tiles-panel { max-height: none; }
+.debt-history-panel { min-height: 260px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">👑 МОЯ POS</div>
+<div class="h-meta">
+<div class="badge" id="topOnlineBadge">🟢 Сеть</div>
+<div class="badge" id="topShiftBadge">🟢 СМЕНА</div>
+<div class="badge" id="topCashBadge">🏦 0 ₽</div>
+<button class="btn-top" onclick="showScreen('scrStart')">🏠 Главная</button>
+</div>
+</header>
+
+<!-- 1. НАЧАЛЬНЫЙ ЭКРАН -->
+<div class="screen" id="scrStart" style="display:flex;">
+<div class="shift-bar">
+<button class="btn-sh-o" onclick="actOpenShift()">🟢 ОТКРЫТЬ СМЕНУ</button>
+<button class="btn-sh-c" onclick="actCloseShift()">🔴 ЗАКРЫТЬ СМЕНУ (Z-ОТЧЕТ)</button>
+</div>
+<h2 style="text-align:center; margin-bottom:14px; color:#38bdf8; font-size:18px;">Выберите рабочую роль</h2>
+<div class="grid-3" style="max-width:950px;">
+<button class="btn-role" onclick="showScreen('scrBartender')">
+<span style="font-size:36px;">🍸</span>
+<span class="role-title">БАРМЕН</span>
+<span class="role-desc">Касса, Чеки, Долги, Приемка</span>
+</button>
+<button class="btn-role" onclick="showScreen('scrCook')">
+<span style="font-size:36px;">👨‍🍳</span>
+<span class="role-title">ПОВАР / КУХНЯ</span>
+<span class="role-desc">Техкарты блюд и коктейлей, Заготовки</span>
+</button>
+<button class="btn-role" onclick="showScreen('scrAdmin')">
+<span style="font-size:36px;">👑</span>
+<span class="role-title">АДМИНИСТРАТОР</span>
+<span class="role-desc">Реквизиты ИП/ООО, Склад, Залы, Отчеты</span>
+</button>
+</div>
+<div style="max-width:950px; margin:12px auto 0; width:100%; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+<button class="btn-nav" style="background:#16a34a; justify-content:center;" onclick="showScreen('scrKassa')">🧾 КАССОВЫЙ ТЕРМИНАЛ</button>
+<button class="btn-nav" style="background:#7c3aed; justify-content:center;" onclick="actOpenDebtsScreen()">👥 ПОГАШЕНИЕ ДОЛГОВ & КАФЕ</button>
+</div>
+</div>
+<!-- 2. ЭКРАН ПОВАРА И ТЕХКАРТ -->
+<div class="screen" id="scrCook">
+<h2 style="margin-bottom:12px; font-size:18px; max-width:950px; margin:0 auto 12px; width:100%;">👨‍🍳 Кухня, Бар & Техкарты</h2>
+<div class="grid-2">
+<button class="btn-nav" onclick="openCookRecipeScreen('Кухня')"><span>🍔 Техкарта блюда (Горячее, Салаты и др.)</span> ➔</button>
+<button class="btn-nav" onclick="openCookRecipeScreen('Бар')"><span>🍸 Техкарта напитка / коктейля (в мл)</span> ➔</button>
+<button class="btn-nav" onclick="openPrepRecipeScreen()"><span>📋 Техкарта заготовки (Рецепт 1 раз)</span> ➔</button>
+<button class="btn-nav" style="border-color:#38bdf8;" onclick="openFastPrepScreen()"><span>⚡ Быстрый выпуск заготовок (для повара)</span> ➔</button>
+<button class="btn-nav" onclick="openCookPrepScreen()"><span>❄️ Выпуск заготовки в морозилку (Партия)</span> ➔</button>
+<button class="btn-nav" onclick="openRecipesManagerModal()"><span>📖 Мои рецепты (Просмотр / Изменить)</span> ➔</button>
+<button class="btn-nav" onclick="showScreen('scrStock')"><span>📦 Остатки склада и морозилки</span> ➔</button>
+<button class="btn-nav" onclick="openKassaCafeDebt()"><span>🧾 Отгрузить заготовки в кафе (в долг)</span> ➔</button>
+<button class="btn-nav" onclick="openWriteOffScreen()"><span>🗑️ Списание брака / боя кухни</span> ➔</button>
+</div>
+</div>
+
+<!-- РАЗДЕЛ: БЫСТРЫЙ ВЫПУСК ЗАГОТОВОК (ДЛЯ ПОВАРА) -->
+<div class="screen" id="scrCookPrepFast">
+<div class="box-form">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;">⚡ БЫСТРЫЙ ВЫПУСК ЗАГОТОВОК</h3>
+<button class="btn-top" onclick="showScreen('scrCook')">Назад</button>
+</div>
+<p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Просто поставьте количество напротив тех заготовок, которые сделали сегодня. Сырье спишется со склада автоматически.</p>
+<div id="prepFastListBox" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+<button class="f-submit" style="background:#0284c7;" onclick="actSaveBatchCookPrep()">❄️ ПРОВЕСТИ ЗАГОТОВКИ</button>
+</div>
+</div>
+
+<!-- ЭКРАН: ТЕХКАРТА БЛЮДА ИЛИ КОКТЕЙЛЯ -->
+<div class="screen" id="scrCookRecipe">
+<div class="box-form" style="max-width:850px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;" id="recipeScreenTitle">🍔 ТЕХКАРТА БЛЮДА (В КАССУ)</h3>
+<button class="btn-top" onclick="showScreen('scrCook')">Назад</button>
+</div>
+<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Название блюда / коктейля:</label><input id="inpRecipeTitle" placeholder="Например: Бургер Шеф или Цезарь"></div>
+<div class="fg">
+<label>Категория в кассе:</label>
+<select id="selRecipeCat" onchange="onRecipeCatChanged()"><option value="Кухня">Кухня</option><option value="Бар">Бар</option></select>
+</div>
+<div class="fg">
+<label>Подкатегория:</label>
+<select id="selRecipeSub"></select>
+</div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Выход порции:</label><input id="inpRecipePortion" value="380 г"></div>
+<div class="fg"><label>Цена Танцпол (₽):</label><input type="number" id="inpRecipePriceT" placeholder="450"></div>
+<div class="fg"><label>Цена Игровой (₽):</label><input type="number" id="inpRecipePriceG" placeholder="400"></div>
+</div>
+<div class="block-h" style="display:flex; justify-content:space-between; align-items:center;">
+<span>Состав порции (на 1 шт):</span>
+<button type="button" class="btn-top" style="padding:6px 12px; font-size:12px;" onclick="addRecipeIngRow()">➕ Ингредиент</button>
+</div>
+<div id="recipeIngRowsBox"></div>
+<div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:12px; border-radius:8px; margin:12px 0;">
+<span style="font-size:13px; color:#94a3b8;">Расчетная себестоимость порции:</span>
+<strong style="font-size:18px; color:#4ade80;" id="calcRecipeCostVal">0 ₽</strong>
+</div>
+<button class="f-submit" style="background:#16a34a;" onclick="actSaveCookRecipe()">💾 СОХРАНИТЬ ТЕХКАРТУ И ОТПРАВИТЬ В КАССУ</button>
+</div>
+</div>
+
+<!-- ЭКРАН: ТЕХКАРТА ЗАГОТОВКИ -->
+<div class="screen" id="scrPrepRecipe">
+<div class="box-form" style="max-width:850px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;">📋 ТЕХКАРТА ЗАГОТОВКИ / ПОЛУФАБРИКАТА</h3>
+<button class="btn-top" onclick="showScreen('scrCook')">Назад</button>
+</div>
+<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Название заготовки:</label><input id="inpPrepRecName" placeholder="Например: Котлета говяжья (п/ф)"></div>
+<div class="fg"><label>Норма выхода (на замес):</label><input type="number" id="inpPrepRecOut" value="10" oninput="calcPrepRecipeCost()"></div>
+<div class="fg">
+<label>Ед. изм.:</label>
+<select id="inpPrepRecUnit"><option value="шт">шт</option><option value="кг">кг</option><option value="л">л</option><option value="порц">порц</option></select>
+</div>
+</div>
+<div class="block-h" style="display:flex; justify-content:space-between; align-items:center;">
+<span>Сырье на этот замес (из Справочника):</span>
+<button type="button" class="btn-top" style="padding:6px 12px; font-size:12px;" onclick="addPrepRecipeIngRow()">➕ Добавить сырье</button>
+</div>
+<div id="prepRecipeIngBox"></div>
+<div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:12px; border-radius:8px; margin:12px 0;">
+<span style="font-size:13px; color:#94a3b8;">Себестоимость за 1 ед. заготовки:</span>
+<strong style="font-size:18px; color:#4ade80;" id="calcPrepRecCostVal">0 ₽</strong>
+</div>
+<button class="f-submit" style="background:#16a34a;" onclick="actSavePrepRecipe()">💾 СОХРАНИТЬ ТЕХКАРТУ ЗАГОТОВКИ</button>
+</div>
+</div>
+
+<!-- ЭКРАН: ВЫПУСК ЗАГОТОВКИ В МОРОЗИЛКУ -->
+<div class="screen" id="scrCookPrep">
+<div class="box-form">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;">❄️ ВЫПУСК ПАРТИИ В МОРОЗИЛКУ</h3>
+<button class="btn-top" onclick="showScreen('scrCook')">Назад</button>
+</div>
+<p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Сырье спишется со склада автоматически по норме техкарты.</p>
+<div class="fg">
+<label>Выберите техкарту заготовки:</label>
+<select id="selPrepTemplate" onchange="onPrepTemplateChanged()"></select>
+</div>
+<div class="fg" id="customPrepNameWrap" style="display:none;">
+<label>Или введите название вручную:</label>
+<input id="inpPrepName" placeholder="Например: Котлета говяжья (заморозка)">
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg"><label>Сколько сделали сегодня:</label><input type="number" id="inpPrepQty" value="30"></div>
+<div class="fg">
+<label>Ед. измерения:</label>
+<select id="inpPrepUnit"><option value="шт">шт</option><option value="кг">кг</option><option value="л">л</option><option value="порц">порц</option></select>
+</div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg"><label>Себестоимость за ед. (₽):</label><input type="number" id="inpPrepCost" placeholder="65"></div>
+<div class="fg"><label>Цена отгрузки в Кафе (₽):</label><input type="number" id="inpPrepOptPrice" placeholder="120"></div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg"><label>Место хранения:</label><input id="inpPrepLocation" value="Морозильная камера (-18°C)"></div>
+<div class="fg"><label>Срок годности (дней):</label><input type="number" id="inpPrepDays" value="45"></div>
+</div>
+<button class="f-submit" style="background:#0284c7;" onclick="actSaveCookPrep()">❄️ ПРОВЕСТИ ВЫПУСК В МОРОЗИЛКУ</button>
+</div>
+</div>
+
+<!-- 3. ЭКРАН БАРМЕНА -->
+<div class="screen" id="scrBartender">
+<h2 style="margin-bottom:14px; font-size:18px; max-width:950px; margin-left:auto; margin-right:auto; width:100%;">🍸 Рабочее место Бармена</h2>
+<div class="grid-2">
+<button class="btn-nav" onclick="showScreen('scrKassa')"><span>🧾 Открыть Кассу (Продажи & Залы)</span> ➔</button>
+<button class="btn-nav" onclick="actOpenDebtsScreen()"><span>👥 Погашение долгов & Расчеты с кафе</span> ➔</button>
+<button class="btn-nav" onclick="actOpenChecks()"><span>📋 Пробитые чеки за сегодня (Печать)</span> ➔</button>
+<button class="btn-nav" onclick="actOpenReport()"><span>📊 Отчетность и Аналитика (POS)</span> ➔</button>
+<button class="btn-nav" onclick="showScreen('scrStock')"><span>📦 Остатки склада и морозилки</span> ➔</button>
+<button class="btn-nav" onclick="openPrihodScreen()"><span>📥 Приемка товара за смену</span> ➔</button>
+<button class="btn-nav" onclick="openWriteOffScreen()"><span>🗑️ Списание товара / Бой</span> ➔</button>
+</div>
+</div>
+
+<!-- 4. ЭКРАН АДМИНИСТРАТОРА -->
+<div class="screen" id="scrAdmin">
+<h2 style="margin-bottom:12px; font-size:18px; max-width:1050px; margin-left:auto; margin-right:auto; width:100%;">👑 Панель Администратора</h2>
+<div class="block-h">1. Реквизиты ИП/ООО, Залы & Номенклатура</div>
+<div class="grid-3">
+<button class="btn-nav" style="border-color:#38bdf8;" onclick="openOrgSettingsScreen()">🏢 Реквизиты ИП / ООО (Чек)</button>
+<button class="btn-nav" style="border-color:#7c3aed;" onclick="pickQrFromGallery()">🖼️ Фото QR-кода (Галерея)</button>
+<button class="btn-nav" onclick="openManageHallsModal()">🏛️ Управление залами</button>
+<button class="btn-nav" onclick="openCardScreen()">➕ Карточки товара</button>
+<button class="btn-nav" onclick="openPrihodScreen()">📥 Приемка товара</button>
+<button class="btn-nav" onclick="showScreen('scrStock')">📦 Склад (Остатки)</button>
+<button class="btn-nav" style="border-color:#f59e0b;" onclick="openInventoryScreen()">📋 Инвентаризация (Ревизия)</button>
+<button class="btn-nav" onclick="openTableViewer('список покупок', 'Список покупок (Автозаказ)')">🛒 Список покупок</button>
+<button class="btn-nav" onclick="openTableViewer('справочник', 'Справочник (Мастер-реестр)')">📋 Справочник</button>
+<button class="btn-nav" onclick="openTableViewer('журнал приходов', 'Полный журнал приходов')">📚 Журнал приходов</button>
+<button class="btn-nav" style="border-color:#4ade80;" onclick="openPriceEditorScreen()">💵 Изменение цен (Прайс)</button>
+</div>
+
+<div class="block-h">2. Производство & Техкарты Кухни и Бара</div>
+<div class="grid-3">
+<button class="btn-nav" onclick="openCookRecipeScreen('Кухня')">🍔 Техкарта блюда</button>
+<button class="btn-nav" onclick="openCookRecipeScreen('Бар')">🍸 Техкарта коктейля</button>
+<button class="btn-nav" onclick="openPrepRecipeScreen()">📋 Техкарта заготовки</button>
+<button class="btn-nav" style="border-color:#38bdf8;" onclick="openFastPrepScreen()">⚡ Быстрый выпуск заготовок</button>
+<button class="btn-nav" onclick="openCookPrepScreen()">❄️ Выпуск в морозилку</button>
+<button class="btn-nav" onclick="openRecipesManagerModal()">📖 Все техкарты</button>
+<button class="btn-nav" onclick="openWriteOffScreen()">🗑️ Списания (Форма)</button>
+<button class="btn-nav" onclick="openTableViewer('заготовки', 'Журнал заготовок')">❄️ Журнал заготовок</button>
+<button class="btn-nav" onclick="openTableViewer('списание', 'Журнал списаний')">📉 Журнал списаний</button>
+</div>
+
+<div class="block-h">3. Финансы, Аналитика & Резервная копия</div>
+<div class="grid-3">
+<button class="btn-nav" onclick="showScreen('scrKassa')">🧾 Касса терминал</button>
+<button class="btn-nav" onclick="actOpenDebtsScreen()">👥 Должники & Кафе</button>
+<button class="btn-nav" onclick="actOpenReport()">📊 Отчетность (Дашборд)</button>
+<button class="btn-nav" onclick="actOpenChecks()">📋 Чеки за сегодня (Печать)</button>
+<button class="btn-nav" onclick="openTableViewer('база чеков', 'Полная база чеков')">🧾 База чеков</button>
+<button class="btn-nav" onclick="openTableViewer('инвентаризация', 'Журнал инвентаризаций')">📑 Журнал инвентаризаций</button>
+<button class="btn-nav" onclick="openTableViewer('отчетность', 'Смены (Таблица)')">📈 Таблица смен</button>
+<button class="btn-nav" style="border-color:#a78bfa;" onclick="openBackupModal()">💾 Бэкап / Импорт базы</button>
+</div>
+</div>
+
+<!-- ЭКРАН: РЕКВИЗИТЫ ИП / ООО ДЛЯ ЧЕКА -->
+<div class="screen" id="scrOrgSettings">
+<div class="box-form">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;">🏢 РЕКВИЗИТЫ ИП / ООО ДЛЯ ЧЕКА</h3>
+<button class="btn-top" onclick="showScreen('scrAdmin')">Назад</button>
+</div>
+<p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Эти данные будут автоматически печататься в шапке каждого кассового чека.</p>
+<div class="fg"><label>Наименование организации (ИП или ООО):</label><input id="orgName" placeholder="Например: ИП Иванова Анна Сергеевна или ООО «БАР»"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg"><label>ИНН:</label><input id="orgInn" placeholder="Например: 434500000000"></div>
+<div class="fg"><label>ОГРН / ОГРНИП:</label><input id="orgOgrn" placeholder="Например: 320435000000000"></div>
+</div>
+<div class="fg"><label>Адрес точки продаж:</label><input id="orgAddress" placeholder="г. Киров, ул. Ленина, д. 10"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg">
+<label>Система налогообложения (СНО):</label>
+<select id="orgSno">
+<option value="УСН Доходы">УСН Доходы</option>
+<option value="УСН Доходы-Расходы">УСН Доходы-Расходы</option>
+<option value="Патент (ПСН)">Патент (ПСН)</option>
+<option value="ОСНО">ОСНО (с НДС)</option>
+</select>
+</div>
+<div class="fg"><label>Телефон / Кассир:</label><input id="orgPhone" placeholder="+7 (999) 000-00-00"></div>
+</div>
+<div class="fg"><label>Подпись / Футер внизу чека:</label><input id="orgFooter" value="Спасибо за покупку! Ждем вас снова!"></div>
+<button class="f-submit" style="background:#16a34a;" onclick="actSaveOrgSettings()">💾 СОХРАНИТЬ РЕКВИЗИТЫ ДЛЯ ЧЕКОВ</button>
+</div>
+</div>
+
+<!-- 5. ЭКРАН КАССЫ (SPLIT-SCREEN: СЛЕВА КАТАЛОГ, СПРАВА ЧЕК) -->
+<div class="screen" id="scrKassa" style="padding:0; overflow:hidden;">
+<div class="kassa-wrap">
+<div class="kassa-l">
+<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#162032; border-bottom:1px solid #334155; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+<input id="kassaSearch" placeholder="🔍 Поиск товара..." oninput="drawProducts()" style="flex:1; min-width:110px; padding:8px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:13px;">
+<button class="btn-top" style="background:#0284c7; padding:8px 12px; min-height:36px; white-space:nowrap;" onclick="openFreePriceModal()">➕ Своя цена</button>
+<div style="display:flex; gap:6px; align-items:center;">
+<select id="zalSelector" style="background:#0f172a; color:#38bdf8; border:1px solid #334155; padding:8px 10px; border-radius:8px; font-weight:700; font-size:13px;" onchange="drawProducts()"></select>
+<button class="btn-top" style="padding:8px 10px; min-height:36px;" onclick="openManageHallsModal()" title="Управление залами">⚙️</button>
+</div>
+</div>
+<div class="kassa-catalog-body">
+<div class="kassa-tree" id="kassaTreeHolder"></div>
+<div class="prods-g" id="prodsHolder">Загрузка витрины...</div>
+</div>
+</div>
+<div class="kassa-r">
+<div style="padding:10px 12px; background:#162032; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; flex-shrink:0;">
+<span style="font-weight:800; font-size:12px; color:#94a3b8;">ЧЕК / НАКЛАДНАЯ</span>
+<button onclick="clearCartAll()" style="background:none; border:none; color:#f87171; font-size:12px; font-weight:700; cursor:pointer;">🗑️ Очистить</button>
+</div>
+<div class="r-list" id="cartRows"></div>
+<div class="k-foot">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<span style="color:#94a3b8; font-weight:700; font-size:14px;">ИТОГО:</span>
+<span style="font-size:22px; font-weight:900; color:#4ade80;" id="cartTotalSum">0 ₽</span>
+</div>
+<button style="width:100%; padding:14px; background:#16a34a; border:none; border-radius:10px; font-weight:800; font-size:14px; color:#fff; cursor:pointer;" onclick="openPayDialog()">💳 ПРОВЕСТИ ОПЛАТУ / В ДОЛГ</button>
+</div>
+</div>
+</div>
+</div> 
+<!-- 6. ЭКРАН «КАРТОЧКИ ТОВАРА» (С УДАЛЕНИЕМ ТОВАРА ВНИЗУ) -->
+<div class="screen" id="scrCard">
+<div class="box-form">
+<h3 style="margin-bottom:4px; color:#38bdf8;">➕ СОЗДАНИЕ КАРТОЧКИ ТОВАРА (НОМЕНКЛАТУРА)</h3>
+<p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Выберите категорию, подкатегорию, название, ед. изм. и мин. остаток</p>
+<div class="fg"><label>🏷️ Категория:</label><select id="selCardCat" onchange="onCardCatChanged(); checkCardFormStatus();"></select></div>
+<div class="fg"><label>📂 Подкатегория:</label><select id="selCardSub" onchange="checkCardFormStatus()"></select></div>
+<div class="fg"><label>📦 Товар / Название:</label><input id="inpCardName" placeholder="Точное наименование для меню и прихода" oninput="checkCardFormStatus()"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg">
+<label>⚖️ Ед. измерения:</label>
+<select id="inpCardUnit" onchange="checkCardFormStatus()">
+<option value="шт">шт</option><option value="мл">мл</option><option value="л">л</option><option value="г">г</option><option value="кг">кг</option><option value="порц">порц</option>
+</select>
+</div>
+<div class="fg"><label>⚠️ Мин. остаток:</label><input type="number" id="inpCardMin" value="0" oninput="checkCardFormStatus()"></div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center; margin-top:8px;">
+<button class="f-submit" id="btnSaveCard" style="background:#16a34a; margin-top:0;" onclick="actSaveCard()">💾 СОХРАНИТЬ КАРТОЧКУ</button>
+<div id="cardFormStatus" class="badge" style="text-align:center; padding:12px 10px; font-size:13px;">🟡 Заполните поля формы</div>
+</div>
+</div>
+
+<div class="box-form">
+<h3 style="margin-bottom:10px; color:#38bdf8; font-size:15px;">⚡ БЫСТРЫЙ ВВОД КАТЕГОРИЙ И ПОДКАТЕГОРИЙ</h3>
+<div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end; margin-bottom:10px;">
+<div class="fg" style="margin-bottom:0;"><label>📁 Новая категория:</label><input id="inpNewCat" placeholder="Например: Кухня или Сырье"></div>
+<button class="f-submit" style="margin-top:0; width:auto; padding:10px 16px;" onclick="actAddCategoryOnly()">➕ Добавить</button>
+</div>
+<div style="border-top:1px solid #334155; padding-top:10px; margin-top:10px;">
+<div style="font-size:12px; color:#38bdf8; font-weight:700; margin-bottom:8px;">🔗 ПРИВЯЗКА НОВОЙ ПОДКАТЕГОРИИ К КАТЕГОРИИ</div>
+<div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+<div class="fg" style="margin-bottom:0;"><label>📂 Подкатегория:</label><input id="inpNewSub" placeholder="Например: Горячее, Салаты"></div>
+<div class="fg" style="margin-bottom:0;"><label>К категории:</label><select id="selBindCat"></select></div>
+<button class="f-submit" style="margin-top:0; width:auto; padding:10px 16px;" onclick="actAddSubcategoryLink()">➕ Привязать</button>
+</div>
+</div>
+</div>
+
+<div class="box-form">
+<h3 style="margin-bottom:10px; color:#f87171; font-size:15px;">🗑️ УДАЛЕНИЕ КАТЕГОРИЙ И ПОДКАТЕГОРИЙ</h3>
+<div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end; margin-bottom:10px;">
+<div class="fg" style="margin-bottom:0;"><label>📁 Категория:</label><select id="selDelCat"></select></div>
+<button class="f-submit" style="background:#dc2626; margin-top:0; width:auto; padding:10px 16px;" onclick="actDeleteCategory()">🗑️ Удалить</button>
+</div>
+<div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end;">
+<div class="fg" style="margin-bottom:0;"><label>📂 Подкатегория:</label><select id="selDelSub"></select></div>
+<button class="f-submit" style="background:#dc2626; margin-top:0; width:auto; padding:10px 16px;" onclick="actDeleteSubcategory()">🗑️ Удалить</button>
+</div>
+</div>
+
+<div class="box-form">
+<h3 style="margin-bottom:10px; color:#fb923c; font-size:15px;">🔓 ОТВЯЗКА ПОДКАТЕГОРИИ ОТ КАТЕГОРИИ</h3>
+<div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+<div class="fg" style="margin-bottom:0;"><label>Категория:</label><select id="selUnlinkCat" onchange="onUnlinkCatChanged()"></select></div>
+<div class="fg" style="margin-bottom:0;"><label>от Подкатегории:</label><select id="selUnlinkSub"></select></div>
+<button class="f-submit" style="background:#ea580c; margin-top:0; width:auto; padding:10px 16px;" onclick="actUnlinkPair()">🔓 Отвязать</button>
+</div>
+</div>
+
+<div class="box-form">
+<h3 style="margin-bottom:10px; color:#f87171; font-size:15px;">🗑️ УДАЛЕНИЕ ТОВАРА ИЗ СПРАВОЧНИКА</h3>
+<div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:end;">
+<div class="fg" style="margin-bottom:0;">
+<label>📦 Товар / Название:</label>
+<select id="selDelCard"></select>
+</div>
+<button class="f-submit" style="background:#dc2626; margin-top:0; width:auto; padding:10px 16px;" onclick="actDeleteCard()">🗑️ Удалить</button>
+</div>
+</div>
+</div>
+
+<!-- 7. ВЫБОР ГОСТЯ / КАФЕ В ДОЛГ -->
+<div class="screen" id="scrChooseGuestForDebt">
+<div style="max-width:780px; margin:0 auto; width:100%;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px;">
+<div>
+<h2 style="font-size:18px;">👥 ВЫБОР ГОСТЯ / КАФЕ В ДОЛГ</h2>
+<div style="font-size:14px; color:#f87171; margin-top:4px; font-weight:700;" id="debtModalOrderInfo">Сумма: 0 ₽</div>
+</div>
+<button class="btn-top" onclick="showScreen('scrKassa')">✖ В КАССУ</button>
+</div>
+<button class="btn-nav" style="background:#2563eb; justify-content:center; margin-bottom:14px;" onclick="promptNewGuestFast()">➕ ДОБАВИТЬ ГОСТЯ / КАФЕ</button>
+<div id="guestsGridForDebt" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;">Загрузка...</div>
+</div>
+</div>
+
+<!-- 8. ЭКРАН «ДОЛЖНИКИ» -->
+<div class="screen" id="scrDebts">
+<div style="max-width:1200px; margin:0 auto 12px; width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+<div>
+<h2 style="font-size:19px;">👥 Погашение долгов & Расчеты</h2>
+<div style="font-size:12px; color:#94a3b8;">Слева — частичная оплата и обнуление, справа — плитки должников и их операции</div>
+</div>
+<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+<div class="badge" style="font-size:15px; color:#f87171;" id="activeTotalDebtText">⚠️ ОБЩИЙ ДОЛГ: 0 ₽</div>
+<button class="btn-top" style="background:#2563eb;" onclick="promptNewGuestFast()">➕ Добавить</button>
+<button class="btn-top" style="background:#475569;" onclick="openManageGuestsModal()">⚙️ Список (Удалить)</button>
+</div>
+</div>
+
+<div class="debt-wrap">
+<div class="debt-left">
+<div style="border-bottom:1px solid #334155; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+<div>
+<div style="font-size:11px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Выбранный должник / кафе</div>
+<div id="debtLeftName" style="font-size:18px; font-weight:800; color:#38bdf8;">— выберите плитку —</div>
+</div>
+<div id="debtLeftBalance" style="font-size:20px; font-weight:900; color:#f87171;">0 ₽</div>
+</div>
+
+<div class="fg">
+<label>Гость / Кафе (или нажмите плитку справа):</label>
+<select id="selDebtGuest" onchange="onSelectDebtGuestChanged()"></select>
+</div>
+
+<div class="fg">
+<label>Сумма частичного погашения (₽):</label>
+<input type="number" id="inpCardDebtAmount" placeholder="Введите сумму оплаты...">
+<div class="quick-amt-bar">
+<button type="button" class="btn-q" onclick="setPartialPayAmount('half')">½ Половина</button>
+<button type="button" class="btn-q" onclick="setPartialPayAmount('all')">💯 Весь долг</button>
+<button type="button" class="btn-q" onclick="setPartialPayAmount(500)">500 ₽</button>
+<button type="button" class="btn-q" onclick="setPartialPayAmount(1000)">1 000 ₽</button>
+</div>
+</div>
+
+<div class="fg">
+<label>Способ оплаты:</label>
+<select id="selCardDebtPayType">
+<option value="Наличные">Наличные</option>
+<option value="Перевод">Перевод на карту</option>
+<option value="Безнал (р/с)">Безнал (р/с кафе)</option>
+</select>
+</div>
+
+<button class="f-submit" style="background:#16a34a; margin-top:6px;" onclick="actCardDebtPay()">💳 ПОГАСИТЬ ДОЛГ (ЧАСТЬ / ВСЁ)</button>
+<button class="f-submit" style="background:#7f1d1d; margin-top:10px; font-size:13px;" onclick="actClearAllDebt()">🧹 Списать / Обнулить весь долг</button>
+</div>
+
+<div class="debt-right">
+<div class="debt-tiles-panel">
+<div style="font-size:13px; font-weight:800; color:#38bdf8; margin-bottom:10px; text-transform:uppercase;">
+Плитки активных должников (<span id="debtorsCountBadge">0</span>)
+</div>
+<div class="debt-tiles-grid" id="debtCardsList">Загрузка плиток...</div>
+</div>
+
+<div class="debt-history-panel">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #334155; padding-bottom:8px;">
+<div>
+<h3 id="debtDetailName" style="color:#38bdf8; font-size:16px;">Нажмите на плитку выше</h3>
+<div id="debtDetailSub" style="font-size:12px; color:#94a3b8;">чтобы увидеть все записи и возвраты</div>
+</div>
+<div id="debtDetailTotalVal" style="font-size:20px; font-weight:900; color:#f87171;">0 ₽</div>
+</div>
+<div style="flex:1; overflow-y:auto;">
+<table class="tbl-c">
+<thead>
+<tr><th>Дата</th><th>Товар / Основание</th><th>Операция</th><th style="text-align:right;">Сумма</th><th style="width:36px;"></th></tr>
+</thead>
+<tbody id="debtSingleUserTbody">
+<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">Нажмите на плитку должника</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 9. ЭКРАН «СПИСАНИЕ» -->
+<div class="screen" id="scrWriteOff">
+<div class="box-form">
+<h3 style="margin-bottom:14px; color:#f87171;">🗑️ ФИКСАЦИЯ СПИСАНИЙ И УБЫТКОВ</h3>
+<div class="fg"><label>Категория:</label><select id="selWoCat" onchange="onWriteOffCatChanged()"></select></div>
+<div class="fg"><label>Товар / Заготовка / Сырье:</label><select id="selWoItem" onchange="onWriteOffItemChanged()"></select></div>
+<div class="fg" id="woCustomItemWrap" style="display:none;"><label>Название объекта:</label><input id="inpWoCustomItem" placeholder="Посуда, инвентарь"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Кол-во:</label><input type="number" id="inpWoQty" value="1" oninput="calcWriteOffTotal()"></div>
+<div class="fg"><label>Себестоимость ед.:</label><input type="number" id="inpWoCost" value="0" oninput="calcWriteOffTotal()"></div>
+<div class="fg"><label>Свободная цена (₽):</label><input type="number" id="inpWoFreePrice" placeholder="0" oninput="calcWriteOffTotal()"></div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg">
+<label>Причина списания:</label>
+<select id="selWoReason">
+<option value="Просрочка">Просрочка</option>
+<option value="Брак при лепке">Брак при лепке/готовке</option>
+<option value="Бой посуда">Бой посуда</option>
+<option value="Бой бар">Бой бар</option>
+<option value="Прочее">Прочее</option>
+</select>
+</div>
+<div class="fg"><label>Сумма убытка:</label><input id="inpWoTotal" readonly style="color:#f87171; font-weight:700;" value="0 ₽"></div>
+</div>
+<div class="fg"><label>Примечание / Ответственный:</label><input id="inpWoNote" placeholder="Повар / Администратор"></div>
+<button class="f-submit" style="background:#dc2626;" onclick="actSaveWriteOff()">🗑️ ЗАФИКСИРОВАТЬ СПИСАНИЕ</button>
+</div>
+</div>
+
+<!-- 10. ЭКРАН «ОТЧЕТНОСТЬ И АНАЛИТИКА» -->
+<div class="screen" id="scrReport">
+<div style="max-width:1150px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:14px;">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+<div>
+<h2 style="font-size:19px;">📊 Отчетность и Аналитика (POS)</h2>
+<div style="font-size:12px; color:#94a3b8;" id="repPeriodLabel">Данные за выбранный период</div>
+</div>
+<div style="display:flex; gap:6px; flex-wrap:wrap;" id="repPeriodTabs">
+<button class="c-tab active" onclick="loadProReport('today', this)">Сегодня</button>
+<button class="c-tab" onclick="loadProReport('yesterday', this)">Вчера</button>
+<button class="c-tab" onclick="loadProReport('week', this)">7 дней</button>
+<button class="c-tab" onclick="loadProReport('month', this)">Месяц</button>
+</div>
+</div>
+
+<div id="repKpiGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+<div class="box-form" style="margin:0; padding:14px;">Загрузка...</div>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+<div class="box-form" style="margin:0;">
+<h3 style="font-size:14px; color:#38bdf8; margin-bottom:10px; text-transform:uppercase;">💳 По способам оплаты</h3>
+<div id="repPaymentsBox" style="display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+<div class="box-form" style="margin:0;">
+<h3 style="font-size:14px; color:#38bdf8; margin-bottom:10px; text-transform:uppercase;">🏛️ Выручка по залам</h3>
+<div id="repHallsBox" style="display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+</div>
+
+<div class="box-form" style="margin:0; max-width:none;">
+<h3 style="font-size:14px; color:#38bdf8; margin-bottom:8px; text-transform:uppercase;">🏆 Топ-5 позиций по выручке</h3>
+<div style="overflow-x:auto;">
+<table class="tbl-c">
+<thead><tr><th>#</th><th>Товар / Блюдо</th><th style="text-align:right;">Продано</th><th style="text-align:right;">Выручка</th></tr></thead>
+<tbody id="repTopItemsTbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+
+<!-- МОДАЛКА: БЭКАП / ИМПОРТ БАЗЫ ДАННЫХ -->
+<div class="pop-pay" id="modalBackup">
+<div class="pop-box" style="max-width:540px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#a78bfa;">💾 Бэкап и перенос базы данных</h3>
+<button class="btn-top" style="padding:6px 12px;" onclick="closeBackupModal()">✖</button>
+</div>
+<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Скачайте резервную копию всех товаров, техкарт, залов и должников в файл или вставьте данные (JSON) для переноса из Google Таблицы.</p>
+<button class="f-submit" style="background:#0284c7; margin-top:0; margin-bottom:12px;" onclick="actDownloadBackup()">⬇️ Скачать резервную копию (.json)</button>
+<div class="fg">
+<label>Импорт данных (вставьте JSON или выберите файл):</label>
+<input type="file" id="inpBackupFile" accept=".json" onchange="onBackupFileChosen(this)" style="margin-bottom:8px;">
+<textarea id="txtBackupImport" rows="5" placeholder='Вставьте сюда данные для импорта...'></textarea>
+</div>
+<button class="f-submit" style="background:#16a34a;" onclick="actImportBackup()">⬆️ Загрузить данные в Firebase</button>
+</div>
+</div>
+
+<!-- МОДАЛКА: СВОБОДНАЯ ЦЕНА В КАССУ -->
+<div class="pop-pay" id="modalFreePrice">
+<div class="pop-box" style="max-width:420px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+<h3 style="color:#38bdf8;">➕ Свободная цена в чек</h3>
+<button class="btn-top" style="padding:6px 12px;" onclick="closeFreePriceModal()">✖</button>
+</div>
+<div class="quick-amt-bar" style="margin-top:0;">
+<button type="button" class="btn-q" onclick="setFreePreset('Вход / Билет')">🎟️ Вход</button>
+<button type="button" class="btn-q" onclick="setFreePreset('Депозит стола')">🛋️ Депозит</button>
+<button type="button" class="btn-q" onclick="setFreePreset('Заказ песни (DJ)')">🎧 Песня</button>
+<button type="button" class="btn-q" onclick="setFreePreset('Бой посуды')">🍷 Бой посуды</button>
+</div>
+<div class="fg"><label>Название услуги / позиции:</label><input id="inpFreeName" placeholder="Например: Вход / Кальян / Услуга"></div>
+<div class="fg"><label>Сумма (₽):</label><input type="number" id="inpFreeAmount" placeholder="Введите сумму..."></div>
+<button class="f-submit" style="background:#16a34a;" onclick="actAddFreePriceToCart()">➕ Добавить в чек</button>
+</div>
+</div>
+
+<!-- МОДАЛКА: ПРОСМОТР И ПЕЧАТЬ КАССОВОГО ЧЕКА -->
+<div class="pop-pay" id="modalReceiptView">
+<div class="pop-box" style="max-width:380px;">
+<div class="receipt-paper" id="receiptPrintable"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+<button class="f-submit" style="margin-top:0; background:#0284c7;" onclick="window.print()">🖨️ Печать</button>
+<button class="f-submit" style="margin-top:0; background:#334155;" onclick="closeReceiptModal()">Закрыть</button>
+</div>
+</div>
+</div>
+
+<!-- МОДАЛКИ: РЕЦЕПТЫ, ЗАЛЫ, ГОСТИ, ПОРЦИЯ, ОПЛАТА, QR -->
+<div class="pop-pay" id="modalManageRecipes">
+<div class="pop-box" style="max-width:620px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<h3 style="color:#38bdf8;">📖 Все техкарты (Блюда & Заготовки)</h3>
+<button class="btn-top" style="padding:6px 12px;" onclick="closeRecipesManagerModal()">✖</button>
+</div>
+<input id="recMgrSearch" placeholder="🔍 Поиск по названию или ингредиенту..." oninput="renderRecipesManagerList()" style="width:100%; padding:10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:13px; margin-bottom:8px;">
+<div style="display:flex; gap:6px; margin-bottom:10px;">
+<button class="c-tab active" id="recTabAll" onclick="setRecipesTab('all', this)">Все</button>
+<button class="c-tab" id="recTabDishes" onclick="setRecipesTab('dishes', this)">🍔 Блюда/Бар</button>
+<button class="c-tab" id="recTabPreps" onclick="setRecipesTab('preps', this)">❄️ Заготовки</button>
+</div>
+<div id="manageRecipesList" style="max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">Загрузка...</div>
+</div>
+</div>
+
+<div class="pop-pay" id="modalManageHalls">
+<div class="pop-box" style="max-width:480px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+<h3 style="color:#38bdf8;">🏛️ Залы и тарифы</h3>
+<button class="btn-top" style="padding:6px 12px;" onclick="closeManageHallsModal()">✖</button>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px; background:#0f172a; padding:12px; border-radius:10px; border:1px solid #334155;">
+<input id="inpNewHallName" placeholder="Название зала (напр: VIP, Веранда)" style="padding:10px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:8px; font-size:14px;">
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+<select id="selNewHallTariff" style="padding:10px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:8px; font-size:13px;">
+<option value="Танцпол">База: Танцпол</option>
+<option value="Игровой">База: Игровой зал</option>
+<option value="Опт">База: Опт Кафе</option>
+</select>
+<input id="inpNewHallMarkup" type="number" placeholder="Наценка %" value="0" style="padding:10px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:8px; font-size:13px;">
+</div>
+<button class="btn-top" style="background:#16a34a; width:100%;" onclick="actAddHall()">➕ Добавить зал</button>
+</div>
+<div id="manageHallsList" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+</div>
+
+<div class="pop-pay" id="modalManageGuests">
+<div class="pop-box" style="max-width:480px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+<h3 style="color:#38bdf8;">👥 Все гости и кафе</h3>
+<button class="btn-top" style="padding:6px 12px;" onclick="closeManageGuestsModal()">✖</button>
+</div>
+<div style="display:flex; gap:8px; margin-bottom:12px;">
+<input id="inpFastAddGuest" placeholder="Имя гостя или название кафе..." style="flex:1; padding:12px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:8px; font-size:14px;">
+<button class="btn-top" style="background:#16a34a; white-space:nowrap;" onclick="addGuestFromModal()">➕ Добавить</button>
+</div>
+<div id="manageGuestsList" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+</div>
+
+<div class="pop-pay" id="modalPortionWindow">
+<div class="pop-box">
+<h3 id="portionItemTitle" style="color:#38bdf8;">Товар</h3>
+<div style="font-size:13px; color:#94a3b8; margin:6px 0 14px;" id="portionItemInfo"></div>
+<div id="portionQuickBtns" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;"></div>
+<div style="display:flex; gap:8px; margin-bottom:14px;">
+<input type="number" id="customMlInput" placeholder="Другое кол-во" style="flex:1; padding:12px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:8px; font-size:15px;">
+<button id="customMlBtn" style="background:#0284c7; color:#fff; border:none; padding:12px 16px; border-radius:8px; font-weight:700; cursor:pointer;" onclick="confirmCustomMl()">ОК</button>
+</div>
+<button style="background:transparent; color:#94a3b8; border:1px solid #334155; padding:10px 18px; border-radius:8px; cursor:pointer;" onclick="document.getElementById('modalPortionWindow').style.display='none'">Отмена</button>
+</div>
+</div>
+
+<div class="pop-pay" id="modalPayWindow">
+<div class="pop-box">
+<h3>Сумма к закрытию</h3>
+<div style="font-size:32px; font-weight:900; color:#38bdf8; margin:10px 0;" id="modalPayTotal">0 ₽</div>
+<div class="pop-grid">
+<button class="btn-p-type" style="background:#16a34a;" onclick="sendCheckout('Наличные')">💵 НАЛИЧНЫЕ</button>
+<button class="btn-p-type" style="background:#2563eb;" onclick="sendCheckout('Карта')">💳 КАРТА</button>
+<button class="btn-p-type" style="background:#7c3aed;" onclick="openQrPayModal()">📱 QR-КОД</button>
+<button class="btn-p-type" style="background:#ea580c;" onclick="goToChooseGuestScreen()">👥 В ДОЛГ (КАФЕ)</button>
+</div>
+<button style="background:transparent; color:#94a3b8; border:1px solid #334155; padding:10px 18px; border-radius:8px; cursor:pointer;" onclick="closePayDialog()">Отмена</button>
+</div>
+</div>
+
+<!-- МОДАЛКА: ПРОСМОТР QR-КОДА (БЕЗ ПРОБИТИЯ ЧЕКА) -->
+<div class="pop-pay" id="modalQrPay">
+<div class="pop-box" style="max-width:400px;">
+<h3 style="color:#a78bfa; margin-bottom:6px;">📱 QR-код для оплаты</h3>
+<div id="qrPayTotal" style="font-size:28px; font-weight:900; color:#4ade80; margin-bottom:12px;">0 ₽</div>
+<div style="background:#fff; padding:12px; border-radius:12px; margin-bottom:12px; display:flex; align-items:center; justify-content:center; min-height:220px;">
+<img id="qrPayImg" src="" alt="QR-код" style="max-width:100%; max-height:280px; display:none; border-radius:8px;">
+<div id="qrPayEmpty" style="color:#475569; font-size:13px; font-weight:700; padding:20px;">Картинка ещё не выбрана.<br>Нажмите «🖼️ Из галереи» ниже.</div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+<button class="btn-top" style="background:#0284c7;" onclick="pickQrFromGallery()">🖼️ Из галереи</button>
+<button class="btn-top" style="background:#16a34a;" onclick="closeQrPayModal()">✖ Закрыть (к оплате)</button>
+</div>
+</div>
+</div>
+<input type="file" id="inpQrFile" accept="image/*" style="display:none;" onchange="onQrFileSelected(this)">
+
+<!-- ТАБЛИЦЫ, ЧЕКИ, ПРИХОД, СКЛАД, ПРАЙС, ИНВЕНТАРИЗАЦИЯ -->
+<div class="screen" id="scrTableViewer">
+<div style="display:flex; justify-content:space-between; align-items:center; max-width:1050px; margin:0 auto 12px; width:100%;">
+<h2 style="font-size:18px;" id="tvTitle">Таблица</h2>
+<button class="btn-top" onclick="showScreen('scrAdmin')">Назад</button>
+</div>
+<div style="max-width:1050px; margin:0 auto; width:100%; overflow-x:auto;">
+<table class="tbl-c"><thead id="tvThead"></thead><tbody id="tvTbody"></tbody></table>
+</div>
+</div>
+
+<div class="screen" id="scrChecks">
+<div style="display:flex; justify-content:space-between; align-items:center; max-width:950px; margin:0 auto 12px; width:100%;">
+<h2 style="font-size:18px;">📋 Чеки за сегодня (нажмите 🖨️ для печати)</h2>
+<button class="btn-top" onclick="actOpenChecks()">🔄 Обновить</button>
+</div>
+<div style="max-width:950px; margin:0 auto; width:100%; overflow-x:auto;">
+<table class="tbl-c">
+<thead><tr><th>Время</th><th>Чек</th><th>Товар</th><th>Зал / Кафе</th><th>Кол-во</th><th>Сумма</th><th>Оплата</th><th></th></tr></thead>
+<tbody id="checksTbody"></tbody>
+</table>
+</div>
+</div>
+
+<!-- ЭКРАН ПРИЕМКИ (С 7% ОТХОДА ДЛЯ МЯСА И ГИБКИМ СРОКОМ ГОДНОСТИ) -->
+<div class="screen" id="scrPrihod">
+<div class="box-form">
+<h3 style="margin-bottom:14px; color:#38bdf8;">📥 Приемка сырья и товаров на склад</h3>
+<div class="fg"><label>Выберите товар из справочника:</label><select id="selPrihodItem" onchange="onPrihodItemSelect()"></select></div>
+<div class="fg"><label>Категория / Подкатегория:</label><input id="inpPrCatSub" readonly style="color:#94a3b8;"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Фасовка (мл/г):</label><input type="number" id="inpPrPack" value="1000"></div>
+<div class="fg"><label>Кол-во (брутто):</label><input type="number" id="inpPrQty" value="10" oninput="updatePrihodNetPreview()"></div>
+<div class="fg"><label>Отход / чистка (%):</label><input type="number" id="inpPrLoss" value="0" oninput="updatePrihodNetPreview()"></div>
+</div>
+<div id="prNetPreview" style="font-size:12px; color:#4ade80; font-weight:700; margin:-4px 0 10px;">На склад пойдёт (нетто): 10</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+<div class="fg">
+<label>Формат срока годности:</label>
+<select id="selPrExpiryMode" onchange="onPrExpiryModeChange()">
+<option value="months">В месяцах (0 = без срока)</option>
+<option value="date">Точная дата (годен до)</option>
+<option value="none">Без срока годности</option>
+</select>
+</div>
+<div class="fg">
+<label id="lblPrExpiryVal">Срок годн. (мес, 0 = без срока):</label>
+<input type="number" id="inpPrExpiry" value="12" placeholder="0 = без срока">
+<input type="date" id="inpPrExpiryDate" style="display:none;">
+</div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+<div class="fg"><label>Себестоимость:</label><input type="number" id="inpPrCost" placeholder="0"></div>
+<div class="fg"><label>Цена Танцпол:</label><input type="number" id="inpPrPriceT" placeholder="0"></div>
+<div class="fg"><label>Цена Игровой:</label><input type="number" id="inpPrPriceG" placeholder="0"></div>
+</div>
+<div class="fg"><label>Примечание / Поставщик:</label><input id="inpPrNote" value="Приход сырья"></div>
+<button class="f-submit" style="background:#16a34a;" onclick="actSavePrihod()">📥 ПРИНЯТЬ ПАРТИЮ НА СКЛАД</button>
+</div>
+</div>
+
+<div class="screen" id="scrStock">
+<div style="max-width:850px; margin:0 auto 12px; width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+<h3 style="font-size:18px;">📦 Живые остатки склада и морозилки</h3>
+<input id="stockSearch" placeholder="🔍 Поиск по товару..." oninput="drawStockList()" style="padding:10px 12px; background:#1e293b; border:1px solid #334155; border-radius:8px; color:#fff; font-size:14px; min-width:220px;">
+</div>
+<div id="stockHolder" style="max-width:850px; margin:0 auto; width:100%;">Загрузка остатков...</div>
+</div>
+
+<div class="screen" id="scrPriceEditor">
+<div class="box-form" style="max-width:950px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+<h3 style="color:#4ade80;">💵 Изменение цен (Прайс-лист)</h3>
+<button class="btn-top" onclick="showScreen('scrAdmin')">Назад</button>
+</div>
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:12px;">
+<input id="priceSearch" placeholder="🔍 Поиск товара..." oninput="drawPriceEditorList()" style="padding:10px 12px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:14px;">
+<select id="priceCatFilter" onchange="drawPriceEditorList()" style="padding:10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:14px;"><option value="">Все категории</option></select>
+</div>
+<div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:10px; padding:0 12px 6px; font-size:12px; color:#94a3b8; font-weight:700; align-items:center;">
+<div>Товар</div><div>Себестоимость (₽)</div><div>Танцпол (₽)</div><div>Игровой (₽)</div><div style="width:42px;"></div>
+</div>
+<div id="priceEditorList" style="display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+</div>
+
+<!-- 11. ЭКРАН «ИНВЕНТАРИЗАЦИЯ СКЛАДА» -->
+<div class="screen" id="scrInventory">
+<div class="box-form" style="max-width:1050px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+<div>
+<h3 style="color:#f59e0b;">📋 ИНВЕНТАРИЗАЦИЯ (РЕВИЗИЯ СКЛАДА)</h3>
+<div style="font-size:12px; color:#94a3b8;">Введите фактические остатки. Незаполненные строки останутся по учёту (без изменений).</div>
+</div>
+<div style="display:flex; gap:8px;">
+<button class="btn-top" style="background:#0284c7;" onclick="fillInvByBook()">⚡ Заполнить всё по учёту</button>
+<button class="btn-top" onclick="showScreen('scrAdmin')">Назад</button>
+</div>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:12px;">
+<div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155;">
+<div style="font-size:11px; color:#94a3b8;">🔴 Недостача (минус):</div>
+<div id="invTotalShortage" style="font-size:18px; font-weight:900; color:#f87171;">0 ₽</div>
+</div>
+<div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155;">
+<div style="font-size:11px; color:#94a3b8;">🟢 Излишек (плюс):</div>
+<div id="invTotalSurplus" style="font-size:18px; font-weight:900; color:#4ade80;">0 ₽</div>
+</div>
+<div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155;">
+<div style="font-size:11px; color:#94a3b8;">⚖️ Итого баланс:</div>
+<div id="invTotalNet" style="font-size:18px; font-weight:900; color:#38bdf8;">0 ₽</div>
+</div>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:10px;">
+<input id="invSearch" placeholder="🔍 Поиск товара или сырья..." oninput="drawInventoryList()" style="padding:10px 12px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:14px;">
+<select id="invCatFilter" onchange="drawInventoryList()" style="padding:10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:14px;"><option value="">Все категории</option></select>
+</div>
+
+<div style="overflow-x:auto; max-height:46vh; background:#0f172a; border-radius:10px; border:1px solid #334155;">
+<table class="tbl-c">
+<thead>
+<tr>
+<th>Товар / Сырьё</th>
+<th style="text-align:right;">Учёт</th>
+<th style="width:120px;">Факт</th>
+<th style="text-align:right;">Разница</th>
+<th style="text-align:right;">Сумма (₽)</th>
+</tr>
+</thead>
+<tbody id="invTbody"></tbody>
+</table>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-top:12px; align-items:end;">
+<div class="fg" style="margin-bottom:0;">
+<label>Примечание к ревизии:</label>
+<input id="inpInvNote" placeholder="Например: Ежемесячная инвентаризация">
+</div>
+<button class="f-submit" style="background:#16a34a; margin-top:0;" onclick="actSaveInventory()">✅ ПРОВЕСТИ ИНВЕНТАРИЗАЦИЮ</button>
+</div>
+</div>
+</div> 
+<script>
+// ===================================================================
+// НАСТРОЙКИ FIREBASE (ВСТАВЬТЕ СЮДА ВАШ firebaseConfig)
+// ===================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyC4aC1aEjCSWOoEk9xry8XOUInvVo81pEI",
+  authDomain: "terminal-3ef06.firebaseapp.com",
+  projectId: "terminal-3ef06",
+  storageBucket: "terminal-3ef06.firebasestorage.app",
+  messagingSenderId: "666178220573",
+  appId: "1:666178220573:web:44f2a04c3cb6d8c389ccf4"
+};
+  // Инициализация Firebase и оффлайн-кэша (для работы на кухне без Wi-Fi)
+var db = null;
+var dbReady = false;
+if (typeof firebase !== "undefined" && firebaseConfig.apiKey !== "ВСТАВЬТЕ_ВАШ_API_KEY") {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  db.enablePersistence({ synchronizeTabs: true }).catch(function(err) {
+    console.warn("Offline persistence note:", err.code);
+  });
+  dbReady = true;
+}
+
+// Индикатор сети в шапке
+function updateOnlineBadge_() {
+  var b = document.getElementById("topOnlineBadge");
+  if (!b) return;
+  if (navigator.onLine) {
+    b.innerText = "🟢 Сеть";
+    b.style.color = "#4ade80";
+  } else {
+    b.innerText = "🟠 Оффлайн";
+    b.style.color = "#fb923c";
+  }
+}
+window.addEventListener("online", updateOnlineBadge_);
+window.addEventListener("offline", updateOnlineBadge_);
+updateOnlineBadge_();
+
+// ===================================================================
+// ЕДИНАЯ МОДЕЛЬ ДАННЫХ (FIRESTORE)
+// ===================================================================
+var fbState = {
+  meta: {
+    org: { name: "МОЯ POS", inn: "", ogrn: "", address: "", sno: "УСН Доходы", phone: "", footer: "Спасибо за покупку!" },
+    qrImage: "",
+    halls: [
+      { name: "Танцпол", tariff: "Танцпол", markup: 0 },
+      { name: "Игровой зал", tariff: "Игровой", markup: 0 },
+      { name: "Опт Кафе", tariff: "Опт", markup: 0 }
+    ],
+    links: [
+      { cat: "Кухня", sub: "Горячее" },
+      { cat: "Кухня", sub: "Салаты" },
+      { cat: "Бар", sub: "Напитки" },
+      { cat: "Заготовки", sub: "Морозилка" },
+      { cat: "Сырье", sub: "Мясо" },
+      { cat: "Дополнения", sub: "Соусы" }
+    ],
+    guests: [],
+    shift: { isOpen: true, date: "", openTime: "", startCash: 3000 }
+  },
+  catalog: [],
+  recipes: [],
+  prepRecipes: [],
+  ops: []
+};
+
+var store = {
+  categories: [], skladItems: [], catalogItems: [], rawItems: [],
+  prepItems: [], prepTemplates: [], recipesList: [], svyazkaPairs: [], allPriceItems: [],
+  guests: [], debtLog: [], totalDebt: 0,
+  halls: [], org: {},
+  cart: [], activeCat: null, activeSub: "",
+  pendingItem: null, portionIsSubUnit: true
+};
+var activeDebtorName = "";
+var currentReportPeriod = "today";
+var editingDishName = "";
+var editingPrepName = "";
+var isSubmitting_ = false;
+
+function uid_(prefix) {
+  return (prefix || "id") + "_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+}
+
+function fmtDateTime_(d) {
+  var dd = ("0" + d.getDate()).slice(-2);
+  var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+  var yyyy = d.getFullYear();
+  var hh = ("0" + d.getHours()).slice(-2);
+  var mi = ("0" + d.getMinutes()).slice(-2);
+  return dd + "." + mm + "." + yyyy + " " + hh + ":" + mi;
+}
+
+function fmtDateRu_(d) {
+  var dd = ("0" + d.getDate()).slice(-2);
+  var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+  return dd + "." + mm + "." + d.getFullYear();
+}
+
+function fmtDateIso_(d) {
+  var dd = ("0" + d.getDate()).slice(-2);
+  var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+  return d.getFullYear() + "-" + mm + "-" + dd;
+}
+
+function parseRuDateOnly_(str) {
+  if (!str) return null;
+  var s = str.toString().trim();
+  var m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  var m2 = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m2) return new Date(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
+  return null;
+}
+
+function escHtml_(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getCatPriority_(cat) {
+  var c = (cat || "").toString().trim().toLowerCase();
+  if (c.indexOf("заготов") !== -1) return 1;
+  if (c.indexOf("сырь") !== -1) return 2;
+  return 0;
+}
+
+// ===================================================================
+// ПЕРЕСЧЕТ ОСТАТКОВ, СЕБЕСТОИМОСТИ И ДОЛГОВ ИЗ ОПЕРАЦИЙ
+// ===================================================================
+function rebuildStoreFromDb_() {
+  var stockMap = {};
+  var costMap = {};
+
+  fbState.catalog.forEach(function(c) {
+    if (!c.name) return;
+    var k = c.name.toLowerCase().trim();
+    stockMap[k] = 0;
+    var pack = Number(c.packaging) || 1;
+    var cost = Number(c.cost) || 0;
+    costMap[k] = (pack > 1 && (c.unit === "г" || c.unit === "мл")) ? (cost / pack) : cost;
+  });
+
+  var sortedOps = fbState.ops.slice().sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); });
+  var debtMap = {};
+  var debtLog = [];
+  var todayRu = fmtDateRu_(new Date());
+  var todayCashRev = 0;
+
+  sortedOps.forEach(function(op) {
+    if (op.type === "prihod") {
+      var k = (op.name || "").toLowerCase().trim();
+      stockMap[k] = (stockMap[k] || 0) + (Number(op.qty) || 0);
+    } else if (op.type === "prep") {
+      var k = (op.name || "").toLowerCase().trim();
+      stockMap[k] = (stockMap[k] || 0) + (Number(op.qty) || 0);
+      (op.deducts || []).forEach(function(d) {
+        var dk = (d.name || "").toLowerCase().trim();
+        stockMap[dk] = (stockMap[dk] || 0) - (Number(d.qty) || 0);
+      });
+    } else if (op.type === "writeoff") {
+      var k = (op.item || "").toLowerCase().trim();
+      if (stockMap[k] !== undefined) stockMap[k] -= (Number(op.qty) || 0);
+    } else if (op.type === "inventory") {
+      (op.items || []).forEach(function(it) {
+        var k = (it.name || "").toLowerCase().trim();
+        stockMap[k] = Number(it.factQty) || 0;
+      });
+    } else if (op.type === "sale") {
+      var isToday = (op.dateStr || "").indexOf(todayRu) === 0;
+      (op.items || []).forEach(function(it) {
+        var k = (it.name || "").toLowerCase().trim();
+        var packSafe = (it.packaging > 0 ? it.packaging : 1);
+        var skladQty = it.isMl ? (it.qty / packSafe) : it.qty;
+        if (stockMap[k] !== undefined) stockMap[k] -= skladQty;
+        (it.deducts || []).forEach(function(d) {
+          var dk = (d.name || "").toLowerCase().trim();
+          stockMap[dk] = (stockMap[dk] || 0) - (Number(d.qty) || 0);
+        });
+      });
+      if (isToday && op.paymentType === "Наличные") todayCashRev += Number(op.totalSum) || 0;
+      if (op.paymentType === "В долг" && op.guest) {
+        var gk = op.guest.toLowerCase().trim();
+        var amt = Number(op.totalSum) || 0;
+        debtMap[gk] = (debtMap[gk] || 0) + amt;
+        debtLog.push({
+          id: op.id, date: op.shortDate || todayRu,
+          item: (op.items || []).map(function(x) { return x.name + " (" + x.desc + ")"; }).join(", "),
+          type: "ДОЛГ (" + op.guest + ")", sum: amt, guest: gk
+        });
+      }
+    } else if (op.type === "debt_pay") {
+      var gk = (op.guest || "").toLowerCase().trim();
+      var amt = Math.abs(Number(op.amount) || 0);
+      debtMap[gk] = (debtMap[gk] || 0) - amt;
+      debtLog.push({
+        id: op.id, date: op.shortDate || todayRu,
+        item: "Погашение (" + op.payType + ")",
+        type: "ПОГАШЕНО (" + op.guest + ")", sum: -amt, guest: gk
+      });
+      if ((op.dateStr || "").indexOf(todayRu) === 0 && op.payType === "Наличные") todayCashRev += amt;
+    } else if (op.type === "debt_clear") {
+      var gk = (op.guest || "").toLowerCase().trim();
+      debtMap[gk] = 0;
+    }
+  }); 
+  store.svyazkaPairs = fbState.meta.links || [];
+  store.halls = fbState.meta.halls || [];
+  store.org = fbState.meta.org || {};
+
+  store.catalogItems = fbState.catalog.map(function(c) {
+    var k = (c.name || "").toLowerCase().trim();
+    return {
+      id: c.id, category: c.category || "", subcategory: c.subcategory || "",
+      name: c.name, unit: c.unit || "шт", cost: costMap[k] || 0,
+      minStock: Number(c.minStock) || 0
+    };
+  });
+
+  var categories = [];
+  var skladItems = [];
+  var allPriceItems = [];
+
+  fbState.catalog.forEach(function(c) {
+    if (!c.name) return;
+    var k = c.name.toLowerCase().trim();
+    var st = Math.round((stockMap[k] || 0) * 1000) / 1000;
+    var pack = Number(c.packaging) || 1;
+    var whole = pack > 1 ? Math.floor(Math.max(0, st)) : Math.max(0, st);
+    var open = pack > 1 ? Math.round((Math.max(0, st) - whole) * pack) : 0;
+    var minS = Number(c.minStock) || 0;
+    var status = st <= 0 ? "🔴 Нет" : (st <= minS ? "🟡 Мало" : "🟢 Ок");
+
+    var itemObj = {
+      id: c.id, category: c.category || "", subcategory: c.subcategory || "",
+      name: c.name, unit: c.unit || "шт", packaging: pack,
+
+      cost: Number(c.cost) || 0, priceTanz: Number(c.priceTanz) || 0, priceGame: Number(c.priceGame) || 0,
+      optPrice: (Number(c.priceGame) > 0 ? Number(c.priceGame) : Number(c.priceTanz)) || 0,
+      stock: st, whole: whole, open: open, status: status
+    };
+    allPriceItems.push(itemObj);
+    if (st > 0) {
+      skladItems.push(itemObj);
+      if (c.category && categories.indexOf(c.category) === -1) categories.push(c.category);
+    }
+  });
+
+  categories.sort(function(a, b) { return getCatPriority_(a) - getCatPriority_(b); });
+  store.categories = categories;
+  store.skladItems = skladItems;
+  store.allPriceItems = allPriceItems;
+
+  store.prepTemplates = fbState.prepRecipes.map(function(p) {
+    var ings = (p.ingredients || []).map(function(i) {
+      return i.name + " (" + i.qty + (i.unit ? " " + i.unit : "") + ")";
+    });
+    return { id: p.id, name: p.name, unit: p.unit || "шт", cost: Number(p.unitCost) || 0, ings: ings, rawIngs: p.ingredients || [] };
+  });
+
+  store.prepItems = store.prepTemplates.map(function(p) {
+    var k = (p.name || "").toLowerCase().trim();
+    return { name: p.name, unit: p.unit, stock: stockMap[k] || 0, cost: p.cost };
+  });
+
+  store.recipesList = fbState.recipes.map(function(r) {
+    var ings = (r.ingredients || []).map(function(i) {
+      return i.name + " (" + i.qty + " " + (i.unit || "г") + ")";
+    });
+    return {
+      id: r.id, name: r.title, ingsCount: ings.length, preview: ings.slice(0, 3).join(", "),
+      ings: ings, rawIngs: r.ingredients || [], category: r.category || "Кухня",
+      subcategory: r.subcategory || "", priceTanz: Number(r.priceTanz) || 0, priceGame: Number(r.priceGame) || 0
+    };
+  });
+
+  var totalDebt = 0;
+  store.guests = (fbState.meta.guests || []).map(function(gName) {
+    var d = Math.max(0, Math.round((debtMap[gName.toLowerCase()] || 0) * 100) / 100);
+    totalDebt += d;
+    return { name: gName, debt: d };
+  });
+  store.debtLog = debtLog.reverse();
+  store.totalDebt = totalDebt;
+
+  var sh = fbState.meta.shift || { isOpen: true, startCash: 3000 };
+  document.getElementById("topShiftBadge").innerText = sh.isOpen ? "🟢 СМЕНА ОТКРЫТА" : "🔴 СМЕНА ЗАКРЫТА";
+  var cashBox = (Number(sh.startCash) || 0) + todayCashRev;
+  document.getElementById("topCashBadge").innerText = "🏦 " + cashBox.toLocaleString("ru-RU") + " ₽";
+
+  drawHallsSelector();
+  if (store.activeCat === null && store.categories.length > 0) {
+    pickCategory(store.categories[0]);
+  } else {
+    if (store.activeCat === null) store.activeCat = "";
+    drawKassaTree();
+    drawProducts();
+  }
+  refreshVisibleScreen_();
+}
+
+function refreshVisibleScreen_() {
+  var active = getSavedScreen_();
+  if (active === "scrStock") drawStockList();
+  else if (active === "scrPriceEditor") drawPriceEditorList();
+  else if (active === "scrDebts") renderDebtsScreen();
+  else if (active === "scrInventory") drawInventoryList();
+}
+
+// ===================================================================
+// ПОДПИСКА НА FIREBASE В РЕАЛЬНОМ ВРЕМЕНИ
+// ===================================================================
+function startRealtimeSync_() {
+  if (!dbReady) {
+    alert("⚠️ Вставьте ваш firebaseConfig в начало <script> внутри index.html, чтобы подключить базу данных!");
+    return;
+  }
+
+  db.collection("pos_meta").doc("config").onSnapshot(function(doc) {
+    if (doc.exists) {
+      var d = doc.data();
+      if (d.org) fbState.meta.org = d.org;
+      if (d.qrImage !== undefined) fbState.meta.qrImage = d.qrImage;
+      if (d.halls) fbState.meta.halls = d.halls;
+      if (d.links) fbState.meta.links = d.links;
+      if (d.guests) fbState.meta.guests = d.guests;
+      if (d.shift) fbState.meta.shift = d.shift;
+    } else {
+      db.collection("pos_meta").doc("config").set(fbState.meta);
+    }
+    rebuildStoreFromDb_();
+  });
+
+  db.collection("pos_catalog").onSnapshot(function(snap) {
+    fbState.catalog = snap.docs.map(function(d) { var x = d.data(); x.id = d.id; return x; });
+    rebuildStoreFromDb_();
+  });
+
+  db.collection("pos_recipes").onSnapshot(function(snap) {
+    fbState.recipes = snap.docs.map(function(d) { var x = d.data(); x.id = d.id; return x; });
+    rebuildStoreFromDb_();
+  });
+
+  db.collection("pos_prep_recipes").onSnapshot(function(snap) {
+    fbState.prepRecipes = snap.docs.map(function(d) { var x = d.data(); x.id = d.id; return x; });
+    rebuildStoreFromDb_();
+  });
+
+  db.collection("pos_ops").onSnapshot(function(snap) {
+    fbState.ops = snap.docs.map(function(d) { var x = d.data(); x.id = d.id; return x; });
+    rebuildStoreFromDb_();
+  });
+}
+
+function saveMeta_(patch) {
+  Object.assign(fbState.meta, patch);
+  rebuildStoreFromDb_();
+  return db.collection("pos_meta").doc("config").set(fbState.meta, { merge: true });
+}
+
+function saveCurrentScreen_(id) { try { sessionStorage.setItem("pos_active_screen", id); } catch (e) {} }
+function getSavedScreen_() { try { return sessionStorage.getItem("pos_active_screen") || "scrStart"; } catch (e) { return "scrStart"; } }
+
+function showScreen(id) {
+  var all = document.querySelectorAll(".screen");
+  for (var i = 0; i < all.length; i++) { all[i].style.display = "none"; }
+  var target = document.getElementById(id);
+  if (target) { target.style.display = "flex"; saveCurrentScreen_(id); }
+  if (id === "scrStock") drawStockList();
+}
+
+function openKassaCafeDebt() {
+  showScreen("scrKassa");
+  var sel = document.getElementById("zalSelector");
+  if (sel) {
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value.toLowerCase().indexOf("кафе") !== -1 || sel.options[i].value.toLowerCase().indexOf("опт") !== -1) {
+        sel.selectedIndex = i;
+        drawProducts();
+        break;
+      }
+    }
+  }
+}
+
+setTimeout(function() {
+  startRealtimeSync_();
+  var saved = getSavedScreen_();
+  if (saved && document.getElementById(saved)) showScreen(saved);
+}, 50);
+
+// =============================================================
+// РЕКВИЗИТЫ ИП / ООО И КАССОВЫЙ ЧЕК
+// =============================================================
+function openOrgSettingsScreen() {
+  showScreen("scrOrgSettings");
+  var o = store.org || {};
+  document.getElementById("orgName").value = o.name || "";
+  document.getElementById("orgInn").value = o.inn || "";
+  document.getElementById("orgOgrn").value = o.ogrn || "";
+  document.getElementById("orgAddress").value = o.address || "";
+  if (o.sno) document.getElementById("orgSno").value = o.sno;
+  document.getElementById("orgPhone").value = o.phone || "";
+  document.getElementById("orgFooter").value = o.footer || "Спасибо за покупку! Ждем вас снова!";
+}
+
+function actSaveOrgSettings() {
+  var org = {
+    name: document.getElementById("orgName").value.trim(),
+    inn: document.getElementById("orgInn").value.trim(),
+    ogrn: document.getElementById("orgOgrn").value.trim(),
+    address: document.getElementById("orgAddress").value.trim(),
+    sno: document.getElementById("orgSno").value,
+    phone: document.getElementById("orgPhone").value.trim(),
+    footer: document.getElementById("orgFooter").value.trim()
+  };
+  saveMeta_({ org: org });
+  alert("✅ Реквизиты ИП/ООО для чеков сохранены!");
+  showScreen("scrAdmin");
+}
+
+function showReceiptModal(receiptData) {
+  var o = store.org || {};
+  var orgName = o.name || "МОЯ POS (Реквизиты не заданы)";
+  var itemsHtml = "";
+  var total = 0;
+
+  (receiptData.items || []).forEach(function(it) {
+    total += Number(it.sum || 0);
+    itemsHtml +=
+      '<div><strong>' + escHtml_(it.name) + '</strong></div>' +
+      '<div class="receipt-row"><span>' + escHtml_(it.desc || it.qty) + '</span><span>' + Number(it.sum || 0).toLocaleString("ru-RU") + ' ₽</span></div>';
+  });
+
+  var html =
+    '<div class="receipt-center">' +
+      '<div style="font-size:14px; font-weight:800;">' + escHtml_(orgName) + '</div>' +
+      (o.inn ? ('<div>ИНН: ' + escHtml_(o.inn) + '</div>') : '') +
+      (o.ogrn ? ('<div>ОГРН/ОГРНИП: ' + escHtml_(o.ogrn) + '</div>') : '') +
+      (o.address ? ('<div>' + escHtml_(o.address) + '</div>') : '') +
+      (o.phone ? ('<div>Тел: ' + escHtml_(o.phone) + '</div>') : '') +
+    '</div>' +
+    '<div class="receipt-line"></div>' +
+    '<div class="receipt-center"><strong>КАССОВЫЙ ЧЕК (' + escHtml_(receiptData.checkNum || "№ 1") + ')</strong></div>' +
+    '<div class="receipt-row"><span>Дата:</span><span>' + escHtml_(receiptData.dateTime || "") + '</span></div>' +
+    '<div class="receipt-row"><span>Зал/Клиент:</span><span>' + escHtml_(receiptData.hall || "") + '</span></div>' +
+    (o.sno ? ('<div class="receipt-row"><span>СНО:</span><span>' + escHtml_(o.sno) + '</span></div>') : '') +
+    '<div class="receipt-line"></div>' +
+    itemsHtml +
+    '<div class="receipt-line"></div>' +
+    '<div class="receipt-row" style="font-size:15px; font-weight:900;"><span>ИТОГО:</span><span>' + total.toLocaleString("ru-RU") + ' ₽</span></div>' +
+    '<div class="receipt-row"><span>Оплата:</span><span>' + escHtml_(receiptData.paymentType || "") + '</span></div>' +
+    '<div class="receipt-line"></div>' +
+    '<div class="receipt-center" style="margin-top:6px;">' + escHtml_(o.footer || "Спасибо за покупку!") + '</div>';
+
+  document.getElementById("receiptPrintable").innerHTML = html;
+  document.getElementById("modalReceiptView").style.display = "flex";
+}
+
+function closeReceiptModal() {
+  document.getElementById("modalReceiptView").style.display = "none";
+}
+
+// =============================================================
+// СВОБОДНАЯ ЦЕНА В КАССУ
+// =============================================================
+function openFreePriceModal() {
+  document.getElementById("inpFreeName").value = "";
+  document.getElementById("inpFreeAmount").value = "";
+  document.getElementById("modalFreePrice").style.display = "flex";
+}
+function closeFreePriceModal() { document.getElementById("modalFreePrice").style.display = "none"; }
+function setFreePreset(name) {
+  document.getElementById("inpFreeName").value = name;
+  document.getElementById("inpFreeAmount").focus();
+}
+function actAddFreePriceToCart() {
+  var name = document.getElementById("inpFreeName").value.trim() || "Свободная позиция";
+  var amt = parseFloat(document.getElementById("inpFreeAmount").value) || 0;
+  if (amt <= 0) { alert("Введите сумму больше 0!"); return; }
+  store.cart.push({
+    name: name, qty: 1, isMl: false, packaging: 1, unit: "усл",
+    unitPrice: Math.round(amt), cost: 0, desc: "1 усл (Своя цена)", sum: Math.round(amt)
+  });
+  closeFreePriceModal();
+  drawCart();
+}
+
+// =============================================================
+// БЭКАП И ИМПОРТ БАЗЫ ДАННЫХ
+// =============================================================
+function openBackupModal() {
+  document.getElementById("txtBackupImport").value = "";
+  document.getElementById("modalBackup").style.display = "flex";
+}
+function closeBackupModal() { document.getElementById("modalBackup").style.display = "none"; }
+
+function actDownloadBackup() {
+  var json = JSON.stringify(fbState, null, 2);
+  var blob = new Blob([json], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "moya-pos-backup-" + fmtDateIso_(new Date()) + ".json";
+  a.click();
+}
+
+function onBackupFileChosen(inp) {
+  var file = inp.files && inp.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) { document.getElementById("txtBackupImport").value = e.target.result; };
+  reader.readAsText(file);
+}
+
+function actImportBackup() {
+  var raw = document.getElementById("txtBackupImport").value.trim();
+  if (!raw) { alert("Вставьте JSON или выберите файл!"); return; }
+  var data;
+  try { data = JSON.parse(raw); } catch (e) { alert("❌ Ошибка формата JSON!"); return; }
+  if (!confirm("Загрузить данные в Firebase? Существующие позиции с такими же ID будут обновлены.")) return;
+
+  if (data.meta) saveMeta_(data.meta);
+  (data.catalog || []).forEach(function(c) {
+    var id = c.id || uid_("cat");
+    c.id = id;
+    db.collection("pos_catalog").doc(id).set(c);
+  });
+  (data.recipes || []).forEach(function(r) {
+    var id = r.id || uid_("rec");
+    r.id = id;
+    db.collection("pos_recipes").doc(id).set(r);
+  });
+  (data.prepRecipes || []).forEach(function(p) {
+    var id = p.id || uid_("prep");
+    p.id = id;
+    db.collection("pos_prep_recipes").doc(id).set(p);
+  });
+  (data.ops || []).forEach(function(o) {
+    var id = o.id || uid_("op");
+    o.id = id;
+    db.collection("pos_ops").doc(id).set(o);
+  });
+  alert("✅ Данные отправлены в базу!");
+  closeBackupModal();
+}
+
+// =============================================================
+// УПРАВЛЕНИЕ РЕЦЕПТАМИ И ЗАЛАМИ
+// =============================================================
+var activeRecMgrTab = "all";
+function openRecipesManagerModal() {
+  document.getElementById("modalManageRecipes").style.display = "flex";
+  var inp = document.getElementById("recMgrSearch"); if (inp) inp.value = "";
+  renderRecipesManagerList();
+}
+function setRecipesTab(tab, btnEl) {
+  activeRecMgrTab = tab || "all";
+  var tabs = document.querySelectorAll("#modalManageRecipes .c-tab");
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+  if (btnEl) btnEl.classList.add("active");
+  renderRecipesManagerList();
+}
+function renderRecipesManagerList() {
+  var box = document.getElementById("manageRecipesList"); box.innerHTML = "";
+  var q = (document.getElementById("recMgrSearch") ? document.getElementById("recMgrSearch").value : "").trim().toLowerCase();
+  var items = [];
+  if (activeRecMgrTab === "all" || activeRecMgrTab === "dishes") {
+    (store.recipesList || []).forEach(function(r) { items.push({ kind: "dish", id: r.id, name: r.name, sub: r.ingsCount + " ингр.", ings: r.ings || [r.preview] }); });
+  }
+  if (activeRecMgrTab === "all" || activeRecMgrTab === "preps") {
+    (store.prepTemplates || []).forEach(function(p) { items.push({ kind: "prep", id: p.id, name: p.name, sub: "Заготовка • " + (p.unit || "шт") + " • " + (p.cost || 0) + " ₽", ings: p.ings || [] }); });
+  }
+  var filtered = items.filter(function(it) { return !q || it.name.toLowerCase().indexOf(q) !== -1 || it.ings.join(" ").toLowerCase().indexOf(q) !== -1; });
+  if (filtered.length === 0) { box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:16px;">Ничего не найдено</div>'; return; }
+  filtered.forEach(function(it) {
+    var row = document.createElement("div"); row.style = "display:flex; justify-content:space-between; align-items:flex-start; background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155; gap:8px;";
+    var info = document.createElement("div"); info.style = "flex:1; min-width:0; cursor:pointer;";
+    info.innerHTML = "<strong>" + (it.kind === "prep" ? "❄️ " : "🍔 ") + escHtml_(it.name) + "</strong> <span style='font-size:11px; color:#38bdf8;'>(" + escHtml_(it.sub) + ")</span><div style='font-size:11px; color:#94a3b8; margin-top:4px; line-height:1.4;'>" + (it.ings.length ? escHtml_(it.ings.join(", ")) : "Состав не указан") + "</div>";
+    info.onclick = function() {
+      closeRecipesManagerModal();
+      if (it.kind === "prep") editPrepRecipe(it.name);
+      else editDishRecipe(it.name);
+    };
+    var editBtn = document.createElement("button"); editBtn.style = "background:#0284c7; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:700; cursor:pointer; flex-shrink:0;"; editBtn.innerText = "✏️";
+    editBtn.onclick = info.onclick;
+    var del = document.createElement("button"); del.style = "background:#dc2626; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:700; cursor:pointer; flex-shrink:0;"; del.innerText = "🗑️";
+    del.onclick = function() {
+      if (!confirm("Удалить техкарту «" + it.name + "»?")) return;
+      if (it.kind === "prep") db.collection("pos_prep_recipes").doc(it.id).delete();
+      else db.collection("pos_recipes").doc(it.id).delete();
+    };
+    row.appendChild(info); row.appendChild(editBtn); row.appendChild(del); box.appendChild(row);
+  });
+}
+function closeRecipesManagerModal() { document.getElementById("modalManageRecipes").style.display = "none"; }
+
+function drawHallsSelector() {
+  var sel = document.getElementById("zalSelector");
+  if (!sel) return;
+  var prev = sel.value;
+  sel.innerHTML = "";
+  var list = store.halls.length > 0 ? store.halls : [
+    { name: "Танцпол", tariff: "Танцпол", markup: 0 },
+    { name: "Игровой зал", tariff: "Игровой", markup: 0 },
+    { name: "Опт Кафе", tariff: "Опт", markup: 0 }
+  ];
+  list.forEach(function(h) {
+    var opt = document.createElement("option");
+    opt.value = h.name;
+    var markTxt = h.markup ? (" (" + (h.markup > 0 ? "+" : "") + h.markup + "%)") : "";
+    opt.innerText = h.name + markTxt;
+    sel.appendChild(opt);
+  });
+  if (prev && list.some(function(x) { return x.name === prev; })) sel.value = prev;
+}
+
+function getActiveHallPrice_(item) {
+  var hallName = document.getElementById("zalSelector").value;
+  var found = store.halls.find(function(h) { return h.name === hallName; });
+  var tariff = found ? found.tariff : hallName;
+  var markup = found ? (Number(found.markup) || 0) : 0;
+
+  var base = item.priceTanz || 0;
+  if (tariff.indexOf("Игров") !== -1) base = item.priceGame || 0;
+  else if (tariff.indexOf("Опт") !== -1 && item.optPrice) base = item.optPrice;
+
+  if (markup !== 0) base = Math.round(base * (1 + markup / 100));
+  return base;
+}
+
+function openManageHallsModal() {
+  document.getElementById("modalManageHalls").style.display = "flex";
+  renderManageHallsList();
+}
+function closeManageHallsModal() { document.getElementById("modalManageHalls").style.display = "none"; }
+
+function renderManageHallsList() {
+  var box = document.getElementById("manageHallsList");
+  box.innerHTML = "";
+  store.halls.forEach(function(h) {
+    var row = document.createElement("div");
+    row.style = "display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155;";
+    var infoDiv = document.createElement("div");
+    infoDiv.innerHTML = "<strong>🏛️ " + escHtml_(h.name) + "</strong><div style='font-size:12px; color:#94a3b8;'>База: " + escHtml_(h.tariff) + (h.markup ? (" • Наценка: " + (h.markup > 0 ? "+" : "") + h.markup + "%") : "") + "</div>";
+    var delBtn = document.createElement("button");
+    delBtn.style = "background:#dc2626; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;";
+    delBtn.innerText = "🗑️";
+    delBtn.onclick = function() {
+      if (!confirm("Удалить зал «" + h.name + "»?")) return;
+      var kept = fbState.meta.halls.filter(function(x) { return x.name.toLowerCase() !== h.name.toLowerCase(); });
+      saveMeta_({ halls: kept });
+      renderManageHallsList();
+    };
+    row.appendChild(infoDiv); row.appendChild(delBtn);
+    box.appendChild(row);
+  });
+}
+
+function actAddHall() {
+  var name = document.getElementById("inpNewHallName").value.trim();
+  var tariff = document.getElementById("selNewHallTariff").value;
+  var markup = parseFloat(document.getElementById("inpNewHallMarkup").value) || 0;
+  if (!name) { alert("Введите название зала!"); return; }
+  if (fbState.meta.halls.some(function(x) { return x.name.toLowerCase() === name.toLowerCase(); })) {
+    alert("⚠️ Зал «" + name + "» уже существует!"); return;
+  }
+  var list = fbState.meta.halls.concat([{ name: name, tariff: tariff, markup: markup }]);
+  saveMeta_({ halls: list });
+  document.getElementById("inpNewHallName").value = "";
+  document.getElementById("inpNewHallMarkup").value = "0";
+  renderManageHallsList();
+}  
+// =============================================================
+// КУХНЯ & БАР: ТЕХКАРТЫ БЛЮД, НАПИТКОВ И ЗАГОТОВОК
+// =============================================================
+var activeRecipeMode = "Кухня";
+
+function fillRecipeSubSelect_() {
+  var cat = (document.getElementById("selRecipeCat").value || "Кухня").toLowerCase();
+  var subs = [];
+  (store.svyazkaPairs || []).forEach(function(p) {
+    if (p.cat && p.cat.toLowerCase() === cat && p.sub && subs.indexOf(p.sub) === -1) subs.push(p.sub);
+  });
+  if (subs.length === 0) {
+    subs = cat === "бар" ? ["Коктейли", "Напитки", "Пиво"] : ["Горячее", "Салаты", "Холодные закуски", "Бургеры", "Гарниры"];
+  }
+  fillSelectOptions_("selRecipeSub", subs);
+}
+
+function openCookRecipeScreen(mode) {
+  editingDishName = "";
+  activeRecipeMode = mode || "Кухня";
+  showScreen("scrCookRecipe");
+  document.getElementById("selRecipeCat").value = activeRecipeMode;
+  document.getElementById("recipeScreenTitle").innerText = activeRecipeMode === "Бар" ? "🍸 ТЕХКАРТА КОКТЕЙЛЯ / НАПИТКА" : "🍔 ТЕХКАРТА БЛЮДА (КУХНЯ)";
+  document.getElementById("inpRecipePortion").value = activeRecipeMode === "Бар" ? "200 мл" : "380 г";
+  document.getElementById("inpRecipeTitle").value = "";
+  document.getElementById("inpRecipePriceT").value = "";
+  document.getElementById("inpRecipePriceG").value = "";
+  fillRecipeSubSelect_();
+  var box = document.getElementById("recipeIngRowsBox");
+  box.innerHTML = "";
+  addRecipeIngRow();
+  addRecipeIngRow();
+  calcRecipeCost();
+}
+
+function editDishRecipe(name) {
+  var rec = (store.recipesList || []).find(function(r) { return r.name === name; });
+  if (!rec) return;
+  openCookRecipeScreen(rec.category || "Кухня");
+  editingDishName = rec.name;
+  document.getElementById("inpRecipeTitle").value = rec.name;
+  if (rec.subcategory) document.getElementById("selRecipeSub").value = rec.subcategory;
+  document.getElementById("inpRecipePriceT").value = rec.priceTanz || "";
+  document.getElementById("inpRecipePriceG").value = rec.priceGame || "";
+
+  var box = document.getElementById("recipeIngRowsBox");
+  box.innerHTML = "";
+  (rec.rawIngs || []).forEach(function(ing) {
+    addRecipeIngRow();
+    var lastRow = box.lastElementChild;
+    var sel = lastRow.querySelector("select");
+    var inp = lastRow.querySelector("input");
+    sel.value = ing.name;
+    inp.value = ing.qty;
+    updateRowUnitAndCost(lastRow);
+  });
+  if (!rec.rawIngs || rec.rawIngs.length === 0) addRecipeIngRow();
+  calcRecipeCost();
+}
+
+function onRecipeCatChanged() {
+  activeRecipeMode = document.getElementById("selRecipeCat").value || "Кухня";
+  document.getElementById("recipeScreenTitle").innerText = activeRecipeMode === "Бар" ? "🍸 ТЕХКАРТА КОКТЕЙЛЯ / НАПИТКА" : "🍔 ТЕХКАРТА БЛЮДА (КУХНЯ)";
+  document.getElementById("inpRecipePortion").value = activeRecipeMode === "Бар" ? "200 мл" : "380 г";
+  fillRecipeSubSelect_();
+  var box = document.getElementById("recipeIngRowsBox");
+  box.innerHTML = "";
+  addRecipeIngRow();
+  addRecipeIngRow();
+  calcRecipeCost();
+}
+
+function addRecipeIngRow() {
+  var box = document.getElementById("recipeIngRowsBox");
+  var row = document.createElement("div");
+  row.className = "ing-row";
+
+  var sel = document.createElement("select");
+  sel.style = "padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px;";
+  sel.onchange = function() { updateRowUnitAndCost(row); };
+  sel.innerHTML = "<option value=''>-- Ингредиент / Заготовка --</option>";
+
+  if (store.prepItems.length > 0) {
+    var grpPrep = document.createElement("optgroup");
+    grpPrep.label = "❄️ Заготовки из морозилки:";
+    store.prepItems.forEach(function(p) {
+      var opt = document.createElement("option");
+      opt.value = p.name;
+      opt.innerText = "❄️ " + p.name + " (" + (p.cost || 0) + " ₽/" + (p.unit || "шт") + ")";
+      opt.dataset.unit = p.unit || "шт";
+      opt.dataset.cost = p.cost || 0;
+      grpPrep.appendChild(opt);
+    });
+    sel.appendChild(grpPrep);
+  }
+
+  if (activeRecipeMode === "Бар" && store.skladItems.length > 0) {
+    var grpBar = document.createElement("optgroup");
+    grpBar.label = "🍾 Алкоголь и сиропы со склада:";
+    store.skladItems.forEach(function(b) {
+      if (b.category === "Кухня" || b.category === "Заготовки") return;
+      var opt = document.createElement("option");
+      opt.value = b.name;
+      opt.innerText = "🍾 " + b.name + " (" + (b.cost || 0) + " ₽/бут " + b.packaging + " мл)";
+      opt.dataset.unit = "мл";
+      opt.dataset.cost = b.packaging > 0 ? ((b.cost || 0) / b.packaging) : (b.cost || 0);
+      grpBar.appendChild(opt);
+    });
+    sel.appendChild(grpBar);
+  }
+
+  var grpRaw = document.createElement("optgroup");
+  grpRaw.label = "📋 Товары и сырье из Справочника:";
+  store.catalogItems.forEach(function(r) {
+    var opt = document.createElement("option");
+    opt.value = r.name;
+    opt.innerText = r.name + " (" + (r.cost ? (Math.round(r.cost * 100) / 100 + " ₽/" + r.unit) : r.unit) + ")";
+    opt.dataset.unit = r.unit || "г";
+    opt.dataset.cost = r.cost || 0;
+    grpRaw.appendChild(opt);
+  });
+  sel.appendChild(grpRaw);
+
+  var inpQty = document.createElement("input");
+  inpQty.type = "number";
+  inpQty.value = activeRecipeMode === "Бар" ? "50" : "1";
+  inpQty.style = "padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px;";
+  inpQty.oninput = calcRecipeCost;
+
+  var unitSpan = document.createElement("span");
+  unitSpan.style = "font-size:12px; color:#94a3b8; font-weight:700;";
+  unitSpan.innerText = activeRecipeMode === "Бар" ? "мл" : "шт / г";
+
+  var btnDel = document.createElement("button");
+  btnDel.type = "button";
+  btnDel.style = "background:none; border:none; color:#f87171; font-size:18px; cursor:pointer; padding:4px 8px;";
+  btnDel.innerText = "✖";
+  btnDel.onclick = function() { row.remove(); calcRecipeCost(); };
+
+  row.appendChild(sel); row.appendChild(inpQty); row.appendChild(unitSpan); row.appendChild(btnDel);
+  box.appendChild(row);
+  updateRowUnitAndCost(row);
+}
+
+function updateRowUnitAndCost(row) {
+  var sel = row.querySelector("select");
+  var unitSpan = row.querySelector("span");
+  var opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.unit) unitSpan.innerText = opt.dataset.unit;
+  calcRecipeCost();
+}
+
+function calcRecipeCost() {
+  var rows = document.querySelectorAll("#recipeIngRowsBox .ing-row");
+  var total = 0;
+  rows.forEach(function(r) {
+    var sel = r.querySelector("select");
+    var inp = r.querySelector("input");
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value) {
+      var cost = parseFloat(opt.dataset.cost) || 0;
+      var qty = parseFloat(inp.value) || 0;
+      var unit = opt.dataset.unit || "г";
+      if ((unit === "кг" || unit === "л") && qty > 10) total += (cost / 1000) * qty;
+      else total += cost * qty;
+    }
+  });
+  document.getElementById("calcRecipeCostVal").innerText = Math.round(total).toLocaleString("ru-RU") + " ₽";
+  return Math.round(total);
+}
+
+function ensureLinkExists_(cat, sub) {
+  if (!cat) return;
+  var exists = (fbState.meta.links || []).some(function(p) {
+    return p.cat.toLowerCase() === cat.toLowerCase() && (!sub || p.sub.toLowerCase() === sub.toLowerCase());
+  });
+  if (!exists) {
+    var links = (fbState.meta.links || []).concat([{ cat: cat, sub: sub || "" }]);
+    saveMeta_({ links: links });
+  }
+}
+
+function actSaveCookRecipe() {
+  if (isSubmitting_) return;
+  var title = document.getElementById("inpRecipeTitle").value.trim();
+  if (!title) { alert("Укажите название блюда / коктейля!"); return; }
+  var cat = document.getElementById("selRecipeCat").value;
+  var subCat = document.getElementById("selRecipeSub").value || (cat === "Бар" ? "Коктейли" : "Горячее");
+  var portion = document.getElementById("inpRecipePortion").value.trim();
+  var pTanz = parseFloat(document.getElementById("inpRecipePriceT").value) || 0;
+  var pGame = parseFloat(document.getElementById("inpRecipePriceG").value) || pTanz;
+  var totalCost = calcRecipeCost();
+
+  var rows = document.querySelectorAll("#recipeIngRowsBox .ing-row");
+  var ingredients = [];
+  rows.forEach(function(r) {
+    var sel = r.querySelector("select");
+    var inp = r.querySelector("input");
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value && inp.value) {
+      var rawQty = parseFloat(inp.value) || 0;
+      var unit = opt.dataset.unit || "г";
+      var normQty = ((unit === "кг" || unit === "л") && rawQty > 10) ? (rawQty / 1000) : rawQty;
+      ingredients.push({ name: opt.value, qty: Math.round(normQty * 1000) / 1000, unit: unit });
+    }
+  });
+  if (ingredients.length === 0) { alert("Добавьте хотя бы один ингредиент!"); return; }
+
+  isSubmitting_ = true;
+  var existingRec = editingDishName
+    ? fbState.recipes.find(function(r) { return r.title.toLowerCase() === editingDishName.toLowerCase(); })
+    : fbState.recipes.find(function(r) { return r.title.toLowerCase() === title.toLowerCase(); });
+  var recId = existingRec ? existingRec.id : uid_("rec");
+
+  db.collection("pos_recipes").doc(recId).set({
+    id: recId, title: title, category: cat, subcategory: subCat,
+    portion: portion, cost: totalCost, priceTanz: pTanz, priceGame: pGame, ingredients: ingredients
+  });
+
+  ensureLinkExists_(cat, subCat);
+
+  var oldNameLower = (editingDishName || title).toLowerCase();
+  var existingCat = fbState.catalog.find(function(c) { return c.name.toLowerCase() === oldNameLower; });
+  var catId = existingCat ? existingCat.id : uid_("cat");
+  db.collection("pos_catalog").doc(catId).set({
+    id: catId, category: cat, subcategory: subCat, name: title, unit: "порц",
+    minStock: existingCat ? (existingCat.minStock || 0) : 0,
+    packaging: 1, cost: totalCost, priceTanz: pTanz, priceGame: pGame
+  });
+
+  if (!existingCat) {
+    var opId = uid_("op");
+    var now = new Date();
+    db.collection("pos_ops").doc(opId).set({
+      id: opId, type: "prihod", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateRu_(now),
+      name: title, qty: 100, cost: totalCost, note: "Техкарта POS"
+    });
+  }
+
+  editingDishName = "";
+  isSubmitting_ = false;
+  alert("✅ Техкарта «" + title + "» сохранена и добавлена в Кассу!");
+  showScreen("scrCook");
+}
+
+function openPrepRecipeScreen() {
+  editingPrepName = "";
+  showScreen("scrPrepRecipe");
+  document.getElementById("inpPrepRecName").value = "";
+  document.getElementById("inpPrepRecOut").value = "10";
+  document.getElementById("inpPrepRecUnit").value = "шт";
+  var box = document.getElementById("prepRecipeIngBox");
+  box.innerHTML = "";
+  addPrepRecipeIngRow();
+  addPrepRecipeIngRow();
+  calcPrepRecipeCost();
+}
+
+function editPrepRecipe(name) {
+  var prep = (store.prepTemplates || []).find(function(p) { return p.name === name; });
+  if (!prep) return;
+  openPrepRecipeScreen();
+  editingPrepName = prep.name;
+  document.getElementById("inpPrepRecName").value = prep.name;
+  document.getElementById("inpPrepRecOut").value = "1";
+  document.getElementById("inpPrepRecUnit").value = prep.unit || "шт";
+
+  var box = document.getElementById("prepRecipeIngBox");
+  box.innerHTML = "";
+  (prep.rawIngs || []).forEach(function(ing) {
+    addPrepRecipeIngRow();
+    var lastRow = box.lastElementChild;
+    var sel = lastRow.querySelector("select");
+    var inp = lastRow.querySelector("input");
+    sel.value = ing.name;
+    inp.value = ing.qty;
+    var opt = sel.options[sel.selectedIndex];
+    lastRow.querySelector("span").innerText = (opt && opt.dataset.unit) ? opt.dataset.unit : (ing.unit || "г");
+  });
+  if (!prep.rawIngs || prep.rawIngs.length === 0) addPrepRecipeIngRow();
+  calcPrepRecipeCost();
+}
+
+function addPrepRecipeIngRow() {
+  var box = document.getElementById("prepRecipeIngBox");
+  var row = document.createElement("div");
+  row.className = "ing-row";
+
+  var sel = document.createElement("select");
+  sel.style = "padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px;";
+  sel.onchange = function() {
+    var opt = sel.options[sel.selectedIndex];
+    row.querySelector("span").innerText = (opt && opt.dataset.unit) ? opt.dataset.unit : "г";
+    calcPrepRecipeCost();
+  };
+  sel.innerHTML = "<option value=''>-- Выберите сырье из Справочника --</option>";
+
+  store.catalogItems.forEach(function(r) {
+    var opt = document.createElement("option");
+    opt.value = r.name;
+    opt.innerText = r.name + " (" + (r.cost ? (Math.round(r.cost * 100) / 100 + " ₽/" + r.unit) : r.unit) + ")";
+    opt.dataset.unit = r.unit || "г";
+    opt.dataset.cost = r.cost || 0;
+    sel.appendChild(opt);
+  });
+
+  var inpQty = document.createElement("input");
+  inpQty.type = "number"; inpQty.value = "1000";
+  inpQty.style = "padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:6px;";
+  inpQty.oninput = calcPrepRecipeCost;
+
+  var unitSpan = document.createElement("span");
+  unitSpan.style = "font-size:12px; color:#94a3b8; font-weight:700;";
+  unitSpan.innerText = "г";
+
+  var btnDel = document.createElement("button");
+  btnDel.type = "button";
+  btnDel.style = "background:none; border:none; color:#f87171; font-size:18px; cursor:pointer; padding:4px 8px;";
+  btnDel.innerText = "✖";
+  btnDel.onclick = function() { row.remove(); calcPrepRecipeCost(); };
+
+  row.appendChild(sel); row.appendChild(inpQty); row.appendChild(unitSpan); row.appendChild(btnDel);
+  box.appendChild(row);
+}
+
+function calcPrepRecipeCost() {
+  var rows = document.querySelectorAll("#prepRecipeIngBox .ing-row");
+  var batch = 0;
+  rows.forEach(function(r) {
+    var sel = r.querySelector("select");
+    var inp = r.querySelector("input");
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value) {
+      var cost = parseFloat(opt.dataset.cost) || 0;
+      var qty = parseFloat(inp.value) || 0;
+      var unit = opt.dataset.unit || "г";
+      if ((unit === "кг" || unit === "л") && qty > 10) batch += (cost / 1000) * qty;
+      else batch += cost * qty;
+    }
+  });
+  var outQty = parseFloat(document.getElementById("inpPrepRecOut").value) || 1;
+  document.getElementById("calcPrepRecCostVal").innerText = Math.round(batch / outQty) + " ₽";
+}
+
+function actSavePrepRecipe() {
+  if (isSubmitting_) return;
+  var name = document.getElementById("inpPrepRecName").value.trim();
+  if (!name) { alert("Укажите название заготовки!"); return; }
+  if ((!editingPrepName || editingPrepName.toLowerCase() !== name.toLowerCase()) &&
+      (store.prepTemplates || []).some(function(t) { return t.name && t.name.toLowerCase() === name.toLowerCase(); })) {
+    alert("⚠️ Техкарта заготовки «" + name + "» уже существует!"); return;
+  }
+  var outQty = parseFloat(document.getElementById("inpPrepRecOut").value) || 1;
+  var unit = document.getElementById("inpPrepRecUnit").value;
+  var unitCost = parseFloat((document.getElementById("calcPrepRecCostVal").innerText || "0").replace(/[^\d.]/g, "")) || 0;
+
+  var rows = document.querySelectorAll("#prepRecipeIngBox .ing-row");
+  var ingredients = [];
+  rows.forEach(function(r) {
+    var sel = r.querySelector("select");
+    var inp = r.querySelector("input");
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value && inp.value) {
+      var rawQty = parseFloat(inp.value) || 0;
+      var ingUnit = opt.dataset.unit || "г";
+      var normQty = ((ingUnit === "кг" || ingUnit === "л") && rawQty > 10) ? (rawQty / 1000) : rawQty;
+      ingredients.push({ name: opt.value, qty: Math.round((normQty / outQty) * 1000) / 1000, unit: ingUnit });
+    }
+  });
+  if (ingredients.length === 0) { alert("Добавьте сырье в техкарту заготовки!"); return; }
+
+  isSubmitting_ = true;
+  var oldLower = (editingPrepName || name).toLowerCase();
+  var existingPrep = fbState.prepRecipes.find(function(p) { return p.name.toLowerCase() === oldLower; });
+  var prepId = existingPrep ? existingPrep.id : uid_("prep");
+
+  db.collection("pos_prep_recipes").doc(prepId).set({
+    id: prepId, name: name, unit: unit, unitCost: unitCost, ingredients: ingredients
+  });
+
+  var msg = editingPrepName ? ("✅ Техкарта заготовки «" + name + "» обновлена!") : ("✅ Техкарта заготовки «" + name + "» сохранена!");
+  editingPrepName = "";
+  isSubmitting_ = false;
+  alert(msg);
+  showScreen("scrCook");
+}
+
+function runCookPrepRelease_(prep) {
+  var packMap = {};
+  fbState.catalog.forEach(function(c) {
+    if (c.name) packMap[c.name.toLowerCase()] = Number(c.packaging) || 1;
+  });
+
+  var tpl = fbState.prepRecipes.find(function(p) { return p.name.toLowerCase() === prep.name.toLowerCase(); });
+  var deducts = [];
+  if (tpl && tpl.ingredients) {
+    tpl.ingredients.forEach(function(ing) {
+      var pack = packMap[ing.name.toLowerCase()] || 1;
+      var q = Math.round(((Number(ing.qty) * Number(prep.qty)) / pack) * 1000) / 1000;
+      if (q > 0) deducts.push({ name: ing.name, qty: q });
+    });
+  }
+
+  ensureLinkExists_("Заготовки", "Морозилка");
+
+  var existingCat = fbState.catalog.find(function(c) { return c.name.toLowerCase() === prep.name.toLowerCase(); });
+  var catId = existingCat ? existingCat.id : uid_("cat");
+  db.collection("pos_catalog").doc(catId).set({
+    id: catId,
+    category: existingCat ? existingCat.category : "Заготовки",
+    subcategory: existingCat ? existingCat.subcategory : "Морозилка",
+    name: prep.name,
+    unit: prep.unit || "шт",
+    minStock: existingCat ? (existingCat.minStock || 10) : 10,
+    packaging: 1,
+    cost: Number(prep.cost) || (existingCat ? existingCat.cost : 0),
+    priceTanz: Number(prep.optPrice) || (existingCat ? existingCat.priceTanz : 0),
+    priceGame: Number(prep.optPrice) || (existingCat ? existingCat.priceGame : 0)
+  });
+
+  var now = new Date();
+  var opId = uid_("op");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "prep", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateRu_(now),
+    name: prep.name, qty: Number(prep.qty) || 0, unit: prep.unit || "шт",
+    cost: Number(prep.cost) || 0, location: prep.location || "Морозилка",
+    days: Number(prep.days) || 45, deducts: deducts
+  });
+}
+
+function openFastPrepScreen() {
+  showScreen("scrCookPrepFast");
+  var fastBox = document.getElementById("prepFastListBox");
+  fastBox.innerHTML = "";
+  if (!store.prepTemplates || store.prepTemplates.length === 0) {
+    fastBox.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:16px; background:#0f172a; border-radius:8px;">Техкарт заготовок пока нет. Сначала создайте их в «📋 Техкарта заготовки».</div>';
+    return;
+  }
+  store.prepTemplates.forEach(function(t) {
+    var row = document.createElement("div");
+    row.style = "display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155; gap:10px;";
+    var info = document.createElement("div");
+    info.innerHTML = "<strong style='font-size:14px;'>❄️ " + escHtml_(t.name) + "</strong><div style='font-size:11px; color:#94a3b8;'>Ед. изм.: " + escHtml_(t.unit || "шт") + "</div>";
+
+    var right = document.createElement("div");
+    right.style = "display:flex; align-items:center; gap:6px;";
+    var inp = document.createElement("input");
+    inp.type = "number"; inp.min = "0"; inp.step = "any"; inp.placeholder = "0";
+    inp.className = "prep-batch-qty";
+    inp.dataset.name = t.name; inp.dataset.unit = t.unit || "шт"; inp.dataset.cost = t.cost || 0;
+    inp.style = "width:90px; padding:10px; background:#1e293b; border:1px solid #38bdf8; border-radius:8px; color:#fff; font-size:16px; font-weight:800; text-align:center;";
+    var uLbl = document.createElement("span");
+    uLbl.style = "font-size:12px; color:#94a3b8; font-weight:700; min-width:30px;";
+    uLbl.innerText = t.unit || "шт";
+    right.appendChild(inp); right.appendChild(uLbl);
+    row.appendChild(info); row.appendChild(right);
+    fastBox.appendChild(row);
+  });
+}
+
+function actSaveBatchCookPrep() {
+  var inputs = document.querySelectorAll(".prep-batch-qty");
+  var list = [];
+  inputs.forEach(function(inp) {
+    var q = parseFloat(inp.value) || 0;
+    if (q > 0) list.push({ name: inp.dataset.name, qty: q, unit: inp.dataset.unit, cost: parseFloat(inp.dataset.cost) || 0 });
+  });
+  if (list.length === 0) { alert("Введите количество хотя бы для одной заготовки!"); return; }
+  var msgs = [];
+  list.forEach(function(item) {
+    runCookPrepRelease_({ name: item.name, qty: item.qty, unit: item.unit, cost: item.cost, optPrice: 0, location: "Морозилка", days: 45 });
+    msgs.push("• " + item.name + ": " + item.qty + " " + item.unit);
+  });
+  alert("❄️ Проведено заготовок (" + list.length + "):\n" + msgs.join("\n"));
+  showScreen("scrCook");
+}
+
+function openCookPrepScreen() {
+  showScreen("scrCookPrep");
+  document.getElementById("inpPrepName").value = "";
+  document.getElementById("inpPrepQty").value = "30";
+  document.getElementById("inpPrepCost").value = "";
+  document.getElementById("inpPrepOptPrice").value = "";
+  var sel = document.getElementById("selPrepTemplate");
+  sel.innerHTML = "";
+  if (store.prepTemplates.length > 0) {
+    store.prepTemplates.forEach(function(t) {
+      var opt = document.createElement("option");
+      opt.value = t.name; opt.innerText = "📋 " + t.name + " (" + t.unit + ")";
+      opt.dataset.unit = t.unit || "шт"; opt.dataset.cost = t.cost || 0;
+      sel.appendChild(opt);
+    });
+  }
+  var customOpt = document.createElement("option");
+  customOpt.value = "__custom__"; customOpt.innerText = "✏️ Ввести название вручную...";
+  sel.appendChild(customOpt);
+  onPrepTemplateChanged();
+}
+
+function onPrepTemplateChanged() {
+  var sel = document.getElementById("selPrepTemplate");
+  var opt = sel.options[sel.selectedIndex];
+  var wrap = document.getElementById("customPrepNameWrap");
+  if (sel.value === "__custom__") {
+    wrap.style.display = "block";
+    document.getElementById("inpPrepCost").value = "";
+  } else {
+    wrap.style.display = "none";
+    if (opt && opt.dataset.unit) document.getElementById("inpPrepUnit").value = opt.dataset.unit;
+    document.getElementById("inpPrepCost").value = (opt && opt.dataset.cost && Number(opt.dataset.cost) > 0) ? opt.dataset.cost : "";
+  }
+}
+
+function actSaveCookPrep() {
+  var selVal = document.getElementById("selPrepTemplate").value;
+  var name = selVal === "__custom__" ? document.getElementById("inpPrepName").value.trim() : selVal;
+  if (!name) { alert("Укажите наименование заготовки!"); return; }
+  var qty = parseFloat(document.getElementById("inpPrepQty").value) || 0;
+  if (qty <= 0) { alert("Укажите выработанное количество!"); return; }
+  runCookPrepRelease_({
+    name: name, qty: qty, unit: document.getElementById("inpPrepUnit").value,
+    cost: parseFloat(document.getElementById("inpPrepCost").value) || 0,
+    optPrice: parseFloat(document.getElementById("inpPrepOptPrice").value) || 0,
+    location: document.getElementById("inpPrepLocation").value,
+    days: document.getElementById("inpPrepDays").value
+  });
+  alert("❄️ Выпуск «" + name + "» (" + qty + ") в морозилку проведён!");
+  showScreen("scrCook");
+} 
+// =============================================================
+// КАРТОЧКИ ТОВАРА, КАТЕГОРИИ И СВЯЗКИ
+// =============================================================
+function getUniqueSvyazkaCats_() {
+  var list = [];
+  (store.svyazkaPairs || []).forEach(function(p) { if (p.cat && list.indexOf(p.cat) === -1) list.push(p.cat); });
+  return list;
+}
+function getUniqueSvyazkaSubs_() {
+  var list = [];
+  (store.svyazkaPairs || []).forEach(function(p) { if (p.sub && list.indexOf(p.sub) === -1) list.push(p.sub); });
+  return list;
+}
+function fillSelectOptions_(id, items) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  var prev = sel.value;
+  sel.innerHTML = "";
+  (items || []).forEach(function(it) {
+    var opt = document.createElement("option"); opt.value = it; opt.innerText = it; sel.appendChild(opt);
+  });
+  if (prev && items.indexOf(prev) !== -1) sel.value = prev;
+}
+
+function openCardScreen() {
+  showScreen("scrCard");
+  var cats = getUniqueSvyazkaCats_();
+  var subs = getUniqueSvyazkaSubs_();
+  var cardNames = (store.catalogItems || []).map(function(i) { return i.name; }).filter(Boolean);
+  fillSelectOptions_("selCardCat", cats);
+  fillSelectOptions_("selBindCat", cats);
+  fillSelectOptions_("selDelCat", cats);
+  fillSelectOptions_("selDelSub", subs);
+  fillSelectOptions_("selUnlinkCat", cats);
+  fillSelectOptions_("selDelCard", cardNames);
+  onCardCatChanged();
+  onUnlinkCatChanged();
+  checkCardFormStatus();
+}
+
+function onCardCatChanged() {
+  var cat = (document.getElementById("selCardCat").value || "").toLowerCase();
+  var subs = [];
+  store.svyazkaPairs.forEach(function(p) {
+    if (p.cat && p.cat.toLowerCase() === cat && p.sub && subs.indexOf(p.sub) === -1) subs.push(p.sub);
+  });
+  fillSelectOptions_("selCardSub", subs);
+}
+function onUnlinkCatChanged() {
+  var cat = (document.getElementById("selUnlinkCat").value || "").toLowerCase();
+  var subs = [];
+  store.svyazkaPairs.forEach(function(p) {
+    if (p.cat && p.cat.toLowerCase() === cat && p.sub && subs.indexOf(p.sub) === -1) subs.push(p.sub);
+  });
+  fillSelectOptions_("selUnlinkSub", subs);
+}
+
+function checkCardFormStatus() {
+  var cat = document.getElementById("selCardCat").value;
+  var name = document.getElementById("inpCardName").value.trim();
+  var minVal = document.getElementById("inpCardMin").value;
+  var badge = document.getElementById("cardFormStatus");
+  if (!cat || !name || minVal === "") { badge.innerText = "🟡 Заполните поля формы"; badge.style.color = "#facc15"; return; }
+  var exists = store.catalogItems.some(function(i) { return i.name && i.name.toLowerCase() === name.toLowerCase(); });
+  if (exists) { badge.innerText = "🔴 Товар уже есть в справочнике!"; badge.style.color = "#f87171"; return; }
+  badge.innerText = "🟢 Готово к сохранению"; badge.style.color = "#4ade80";
+}
+
+function actSaveCard() {
+  var cat = document.getElementById("selCardCat").value;
+  var sub = document.getElementById("selCardSub").value;
+  var n = document.getElementById("inpCardName").value.trim();
+  var minVal = Number(document.getElementById("inpCardMin").value) || 0;
+  var unit = document.getElementById("inpCardUnit").value;
+  if (!cat || !n) { alert("Заполните категорию и наименование товара!"); return; }
+  if (fbState.catalog.some(function(x) { return x.name.toLowerCase() === n.toLowerCase(); })) {
+    alert("🔴 Товар «" + n + "» уже есть в Справочнике!"); return;
+  }
+  var id = uid_("cat");
+  db.collection("pos_catalog").doc(id).set({
+    id: id, category: cat, subcategory: sub, name: n, unit: unit, minStock: minVal,
+    packaging: 1, cost: 0, priceTanz: 0, priceGame: 0
+  });
+  document.getElementById("inpCardName").value = "";
+  alert("✅ Карточка «" + n + "» сохранена!");
+  openCardScreen();
+}
+
+function actAddCategoryOnly() {
+  var c = document.getElementById("inpNewCat").value.trim();
+  if (!c) { alert("Введите название новой категории!"); return; }
+  if ((fbState.meta.links || []).some(function(p) { return p.cat.toLowerCase() === c.toLowerCase(); })) {
+    alert("⚠️ Категория «" + c + "» уже существует!"); return;
+  }
+  saveMeta_({ links: (fbState.meta.links || []).concat([{ cat: c, sub: "" }]) });
+  document.getElementById("inpNewCat").value = "";
+  alert("✅ Категория «" + c + "» добавлена!");
+  openCardScreen();
+}
+
+function actAddSubcategoryLink() {
+  var s = document.getElementById("inpNewSub").value.trim();
+  var c = document.getElementById("selBindCat").value;
+  if (!c || !s) { alert("Заполните категорию и подкатегорию!"); return; }
+  ensureLinkExists_(c, s);
+  document.getElementById("inpNewSub").value = "";
+  alert("✅ Связка «" + c + " ➔ " + s + "» добавлена!");
+  openCardScreen();
+}
+
+function actDeleteCategory() {
+  var c = document.getElementById("selDelCat").value;
+  if (!c || !confirm("Удалить категорию «" + c + "»?")) return;
+  saveMeta_({ links: (fbState.meta.links || []).filter(function(p) { return p.cat.toLowerCase() !== c.toLowerCase(); }) });
+  openCardScreen();
+}
+function actDeleteSubcategory() {
+  var s = document.getElementById("selDelSub").value;
+  if (!s || !confirm("Удалить подкатегорию «" + s + "»?")) return;
+  saveMeta_({ links: (fbState.meta.links || []).filter(function(p) { return p.sub.toLowerCase() !== s.toLowerCase(); }) });
+  openCardScreen();
+}
+function actUnlinkPair() {
+  var c = document.getElementById("selUnlinkCat").value;
+  var s = document.getElementById("selUnlinkSub").value;
+  if (!c || !s || !confirm("Отвязать «" + s + "» от «" + c + "»?")) return;
+  saveMeta_({ links: (fbState.meta.links || []).filter(function(p) { return !(p.cat.toLowerCase() === c.toLowerCase() && p.sub.toLowerCase() === s.toLowerCase()); }) });
+  openCardScreen();
+}
+function actDeleteCard() {
+  var name = document.getElementById("selDelCard").value;
+  if (!name || !confirm("Удалить товар «" + name + "» из Справочника?")) return;
+  var found = fbState.catalog.find(function(x) { return x.name.toLowerCase() === name.toLowerCase(); });
+  if (found) db.collection("pos_catalog").doc(found.id).delete();
+  alert("🗑️ Товар «" + name + "» удалён!");
+  openCardScreen();
+}
+
+// =============================================================
+// КАССА (ГОРИЗОНТАЛЬНЫЕ ПЛИТКИ КАТЕГОРИЙ И ПОДКАТЕГОРИЙ)
+// =============================================================
+function drawCategoryTabs() { drawKassaTree(); }
+function drawSubcategories() { drawKassaTree(); }
+function pickCategory(c) { store.activeCat = c || ""; store.activeSub = ""; drawKassaTree(); drawProducts(); }
+
+function drawKassaTree() {
+  var box = document.getElementById("kassaTreeHolder");
+  if (!box) return;
+  box.innerHTML = "";
+  var tree = {}; var catOrder = [];
+  function addPair(cat, sub) {
+    if (!cat) return;
+    if (!tree[cat]) { tree[cat] = []; catOrder.push(cat); }
+    if (sub && tree[cat].indexOf(sub) === -1) tree[cat].push(sub);
+  }
+  (store.svyazkaPairs || []).forEach(function(p) { addPair(p.cat, p.sub); });
+  (store.skladItems || []).forEach(function(i) { addPair(i.category, i.subcategory); });
+  catOrder.sort(function(a, b) { return getCatPriority_(a) - getCatPriority_(b); });
+
+  var catsRow = document.createElement("div");
+  catsRow.className = "kassa-cats-row";
+  var allBtn = document.createElement("button");
+  allBtn.className = "tree-cat" + (store.activeCat === "" ? " active" : "");
+  allBtn.innerText = "🌟 Все товары";
+  allBtn.onclick = function() { document.getElementById("kassaSearch").value = ""; pickCategory(""); };
+  catsRow.appendChild(allBtn);
+
+  catOrder.forEach(function(cat) {
+    var cBtn = document.createElement("button");
+    cBtn.className = "tree-cat" + (store.activeCat === cat ? " active" : "");
+    cBtn.innerText = "📁 " + cat;
+    cBtn.onclick = function() { document.getElementById("kassaSearch").value = ""; pickCategory(cat); };
+    catsRow.appendChild(cBtn);
+  });
+  box.appendChild(catsRow);
+
+  if (store.activeCat && tree[store.activeCat] && tree[store.activeCat].length > 0) {
+    var subsRow = document.createElement("div");
+    subsRow.className = "kassa-subs-row";
+    var allSubBtn = document.createElement("button");
+    allSubBtn.className = "tree-sub" + (store.activeSub === "" ? " active" : "");
+    allSubBtn.innerText = "Все";
+    allSubBtn.onclick = function() { document.getElementById("kassaSearch").value = ""; store.activeSub = ""; drawKassaTree(); drawProducts(); };
+    subsRow.appendChild(allSubBtn);
+
+    tree[store.activeCat].forEach(function(sub) {
+      var sBtn = document.createElement("button");
+      sBtn.className = "tree-sub" + (store.activeSub === sub ? " active" : "");
+      sBtn.innerText = sub;
+      sBtn.onclick = function() { document.getElementById("kassaSearch").value = ""; store.activeSub = sub; drawKassaTree(); drawProducts(); };
+      subsRow.appendChild(sBtn);
+    });
+    box.appendChild(subsRow);
+  }
+}
+
+function drawProducts() {
+  var g = document.getElementById("prodsHolder");
+  g.innerHTML = "";
+  var q = (document.getElementById("kassaSearch").value || "").trim().toLowerCase();
+  var list = store.skladItems.filter(function(i) {
+    if (q) return i.name && i.name.toLowerCase().indexOf(q) !== -1;
+    if (!store.activeCat) return true;
+    return i.category === store.activeCat && (store.activeSub === "" || i.subcategory === store.activeSub);
+  });
+  list.sort(function(a, b) { return getCatPriority_(a.category) - getCatPriority_(b.category); });
+
+  if (list.length === 0) {
+    g.innerHTML = '<div style="color:#94a3b8; grid-column:1/-1; padding:20px; text-align:center;">Нет позиций (или используйте «➕ Своя цена»)</div>';
+    return;
+  }
+  list.forEach(function(item) {
+    var p = getActiveHallPrice_(item);
+    var card = document.createElement("button");
+    card.className = "card-p";
+    card.innerHTML =
+      '<div style="font-weight:700; font-size:13px;">' + escHtml_(item.name) + '</div>' +
+      '<div style="color:#4ade80; font-weight:800; font-size:15px; margin:5px 0;">' + p.toLocaleString("ru-RU") + ' ₽</div>' +
+      '<div style="font-size:11px; color:#94a3b8;">Ост: ' + Number(item.stock || 0).toFixed(2).replace(/\.00$/, "") + ' ' + escHtml_(item.unit) + '</div>';
+    card.onclick = function() { openPortionSelector(item); };
+    g.appendChild(card);
+  });
+}
+
+function openPortionSelector(item) {
+  store.pendingItem = item;
+  var hall = document.getElementById("zalSelector").value;
+  var p = getActiveHallPrice_(item);
+  var isPourable = item.packaging > 1 && item.unit !== "г" && item.unit !== "кг";
+  store.portionIsSubUnit = isPourable;
+
+  document.getElementById("portionItemTitle").innerText = item.name;
+  document.getElementById("portionItemInfo").innerText = "Зал: " + hall + " • Цена: " + p + " ₽/" + item.unit;
+  var btns = document.getElementById("portionQuickBtns");
+  var inp = document.getElementById("customMlInput");
+  var okBtn = document.getElementById("customMlBtn");
+  inp.value = "";
+
+  if (isPourable) {
+    btns.innerHTML =
+      '<button class="btn-p-type" style="background:#2563eb;" onclick="confirmPortion(50, true)">🥃 50 мл</button>' +
+      '<button class="btn-p-type" style="background:#2563eb;" onclick="confirmPortion(100, true)">🥃 100 мл</button>' +
+      '<button class="btn-p-type" style="background:#7c3aed;" onclick="confirmPortion(150, true)">🥃 150 мл</button>' +
+      '<button class="btn-p-type" style="background:#16a34a;" onclick="confirmPortion(1, false)">🍾 1 целая шт</button>';
+    inp.placeholder = "Другой объем (мл)"; okBtn.innerText = "ОК (мл)";
+  } else {
+    btns.innerHTML =
+      '<button class="btn-p-type" style="background:#16a34a;" onclick="confirmPortion(1, false)">1 шт</button>' +
+      '<button class="btn-p-type" style="background:#2563eb;" onclick="confirmPortion(5, false)">5 шт</button>' +
+      '<button class="btn-p-type" style="background:#2563eb;" onclick="confirmPortion(10, false)">10 шт</button>' +
+      '<button class="btn-p-type" style="background:#7c3aed;" onclick="confirmPortion(20, false)">20 шт (Опт)</button>';
+    inp.placeholder = "Кол-во"; okBtn.innerText = "ОК";
+  }
+  document.getElementById("modalPortionWindow").style.display = "flex";
+}
+
+function confirmPortion(val, isMl) {
+  document.getElementById("modalPortionWindow").style.display = "none";
+  var item = store.pendingItem;
+  if (!item) return;
+  var basePrice = getActiveHallPrice_(item);
+  var packSafe = item.packaging > 0 ? item.packaging : 1;
+  var unitPrice = isMl ? Math.round((basePrice / packSafe) * val) : Math.round(basePrice);
+  var sum = isMl ? unitPrice : Math.round(basePrice * val);
+  var displayDesc = isMl ? (val + " мл") : (val + " " + (item.unit || "шт"));
+
+  if (!isMl) {
+    var existing = store.cart.find(function(c) { return !c.isMl && c.name === item.name && c.unitPrice === unitPrice; });
+    if (existing) {
+      existing.qty += val; existing.desc = existing.qty + " " + (item.unit || "шт");
+      existing.sum = Math.round(existing.qty * existing.unitPrice); drawCart(); return;
+    }
+  }
+  store.cart.push({
+    name: item.name, qty: val, isMl: isMl, packaging: packSafe,
+    unit: item.unit || "шт", unitPrice: unitPrice, cost: item.cost || 0, desc: displayDesc, sum: sum
+  });
+  drawCart();
+}
+
+function confirmCustomMl() {
+  var v = parseFloat(document.getElementById("customMlInput").value);
+  if (!v || v <= 0) { alert("Введите значение!"); return; }
+  confirmPortion(v, store.portionIsSubUnit);
+}
+
+function changeCartQty(idx, delta) {
+  var c = store.cart[idx];
+  if (!c) return;
+  if (c.isMl) { if (delta < 0) store.cart.splice(idx, 1); drawCart(); return; }
+  c.qty += delta;
+  if (c.qty <= 0) store.cart.splice(idx, 1);
+  else { c.desc = c.qty + " " + c.unit; c.sum = Math.round(c.qty * c.unitPrice); }
+  drawCart();
+}
+function clearCartAll() {
+  if (store.cart.length === 0 || !confirm("Очистить весь чек?")) return;
+  store.cart = []; drawCart();
+}
+function drawCart() {
+  var box = document.getElementById("cartRows");
+  box.innerHTML = "";
+  var sum = 0;
+  store.cart.forEach(function(c, idx) {
+    sum += c.sum;
+    var row = document.createElement("div"); row.className = "r-row";
+    var qtyControls = c.isMl ? "" :
+      '<button class="qty-btn" onclick="changeCartQty(' + idx + ', -1)">−</button>' +
+      '<button class="qty-btn" onclick="changeCartQty(' + idx + ', 1)">+</button>';
+    row.innerHTML =
+      '<div style="min-width:0; flex:1;"><strong>' + escHtml_(c.name) + '</strong><div style="font-size:11px; color:#94a3b8;">' + escHtml_(c.desc) + '</div></div>' +
+      '<div style="display:flex; align-items:center; gap:5px;">' + qtyControls +
+        '<span style="color:#38bdf8; font-weight:700; min-width:52px; text-align:right;">' + c.sum.toLocaleString("ru-RU") + ' ₽</span>' +
+        '<button style="background:none; border:none; color:#f87171; cursor:pointer; font-size:15px; padding:4px;" onclick="removeCartRow(' + idx + ')">✖</button>' +
+      '</div>';
+    box.appendChild(row);
+  });
+  document.getElementById("cartTotalSum").innerText = sum.toLocaleString("ru-RU") + " ₽";
+}
+function removeCartRow(i) { store.cart.splice(i, 1); drawCart(); }
+function openPayDialog() {
+  if (store.cart.length === 0) { alert("Список пуст! Добавьте товары."); return; }
+  document.getElementById("modalPayTotal").innerText = document.getElementById("cartTotalSum").innerText;
+  document.getElementById("modalPayWindow").style.display = "flex";
+}
+function closePayDialog() { document.getElementById("modalPayWindow").style.display = "none"; }
+
+function goToChooseGuestScreen() {
+  closePayDialog();
+  document.getElementById("debtModalOrderInfo").innerText = "Сумма: " + document.getElementById("cartTotalSum").innerText;
+  showScreen("scrChooseGuestForDebt");
+  var grid = document.getElementById("guestsGridForDebt");
+  grid.innerHTML = "";
+  if (store.guests.length === 0) {
+    grid.innerHTML = '<div style="color:#94a3b8; grid-column:1/-1; text-align:center; padding:20px;">Список пуст. Нажмите «Добавить гостя / кафе».</div>';
+    return;
+  }
+  store.guests.forEach(function(g) {
+    var b = document.createElement("button");
+    b.className = "btn-nav";
+    b.style = "background:#1e293b; padding:16px; border-radius:10px;";
+    b.innerHTML = "<span>👤 " + escHtml_(g.name) + "</span><strong>" + (g.debt || 0).toLocaleString("ru-RU") + " ₽</strong>";
+    b.onclick = function() { sendCheckout("В долг", g.name); showScreen("scrKassa"); };
+    grid.appendChild(b);
+  });
+}
+
+function sendCheckout(type, gName) {
+  var hall = document.getElementById("zalSelector").value;
+  var itemsCopy = store.cart.slice();
+  closePayDialog();
+
+  var packMap = {};
+  fbState.catalog.forEach(function(c) {
+    if (c.name) packMap[c.name.toLowerCase()] = Number(c.packaging) || 1;
+  });
+  var recMap = {};
+  fbState.recipes.forEach(function(r) {
+    if (r.title && r.ingredients) recMap[r.title.toLowerCase()] = r.ingredients;
+  });
+
+  var totalSum = 0;
+  var saleItems = itemsCopy.map(function(item) {
+    totalSum += Number(item.sum) || 0;
+    var packSafe = item.packaging > 0 ? item.packaging : 1;
+    var skladQty = item.isMl ? (item.qty / packSafe) : item.qty;
+    var realCost = (item.cost && item.cost > 0) ? Math.round(item.cost * skladQty) : Math.round(item.sum * 0.4);
+    var deducts = [];
+    var rec = recMap[item.name.toLowerCase()];
+    if (rec && rec.length > 0) {
+      rec.forEach(function(comp) {
+        var pack = packMap[comp.name.toLowerCase()] || 1;
+        var deduct = Math.round(((Number(comp.qty) * item.qty) / pack) * 1000) / 1000;
+        if (deduct > 0) deducts.push({ name: comp.name, qty: deduct });
+      });
+    }
+    return {
+      name: item.name, qty: item.qty, isMl: item.isMl, packaging: packSafe,
+      unit: item.unit, desc: item.desc, sum: item.sum, realCost: realCost, deducts: deducts
+    };
+  });
+
+  var now = new Date();
+  var salesCount = fbState.ops.filter(function(o) { return o.type === "sale"; }).length + 1;
+  var checkNum = "ЧЕК № " + salesCount;
+  var dateStr = fmtDateTime_(now);
+  var hallOrGuest = (type === "В долг" && gName) ? (gName + " (" + hall + ")") : hall;
+
+  var opId = uid_("sale");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "sale", ts: now.getTime(), dateStr: dateStr, shortDate: fmtDateIso_(now),
+    checkNum: checkNum, hall: hall, hallOrGuest: hallOrGuest,
+    paymentType: type, guest: gName || "", totalSum: totalSum, items: saleItems
+  });
+
+  store.cart = [];
+  drawCart();
+  showReceiptModal({
+    checkNum: checkNum, dateTime: dateStr, hall: hallOrGuest, paymentType: type, items: itemsCopy
+  });
+}
+// =============================================================
+// ДОЛЖНИКИ
+// =============================================================
+function actOpenDebtsScreen() {
+  showScreen("scrDebts");
+  renderDebtsScreen();
+}
+
+function renderDebtsScreen() {
+  document.getElementById("activeTotalDebtText").innerText = "⚠️ ОБЩИЙ ДОЛГ: " + (store.totalDebt || 0).toLocaleString("ru-RU") + " ₽";
+  var sel = document.getElementById("selDebtGuest");
+  sel.innerHTML = "<option value=''>-- Выберите гостя / кафе --</option>";
+  store.guests.forEach(function(g) {
+    var opt = document.createElement("option");
+    opt.value = g.name;
+    opt.innerText = g.name + ((g.debt || 0) > 0 ? " (" + g.debt + " ₽)" : "");
+    sel.appendChild(opt);
+  });
+
+  var cardsBox = document.getElementById("debtCardsList");
+  cardsBox.innerHTML = "";
+  var activeDebtors = store.guests.filter(function(g) { return (g.debt || 0) > 0; });
+  document.getElementById("debtorsCountBadge").innerText = activeDebtors.length;
+
+  if (activeDebtors.length === 0) {
+    cardsBox.innerHTML = '<div style="color:#94a3b8; grid-column:1/-1; text-align:center; padding:24px 10px;">Активных должников нет 🎉</div>';
+    if (!activeDebtorName && store.guests.length > 0) activeDebtorName = store.guests[0].name;
+  } else {
+    if (!activeDebtorName || !store.guests.some(function(x) { return x.name === activeDebtorName; })) {
+      activeDebtorName = activeDebtors[0].name;
+    }
+    activeDebtors.forEach(function(g) {
+      var isSelected = (g.name === activeDebtorName);
+      var tile = document.createElement("div");
+      tile.className = "debt-tile" + (isSelected ? " active" : "");
+      tile.innerHTML =
+        '<div style="font-size:15px; font-weight:800; color:#fff;">👤 ' + escHtml_(g.name) + '</div>' +
+        '<div style="font-size:18px; font-weight:900; color:' + (isSelected ? "#fff" : "#f87171") + ';">' + (g.debt || 0).toLocaleString("ru-RU") + ' ₽</div>';
+      tile.onclick = function() { activeDebtorName = g.name; renderDebtsScreen(); };
+      cardsBox.appendChild(tile);
+    });
+  }
+
+  if (activeDebtorName) { sel.value = activeDebtorName; showDebtorHistory(activeDebtorName); }
+  else clearDebtorDetailPanel();
+}
+
+function onSelectDebtGuestChanged() {
+  activeDebtorName = document.getElementById("selDebtGuest").value;
+  renderDebtsScreen();
+}
+
+function showDebtorHistory(name) {
+  var found = store.guests.find(function(x) { return x.name === name; });
+  var total = found ? (found.debt || 0) : 0;
+  document.getElementById("debtLeftName").innerText = "👤 " + name;
+  document.getElementById("debtLeftBalance").innerText = total.toLocaleString("ru-RU") + " ₽";
+  document.getElementById("debtDetailName").innerText = "👤 История: " + name;
+  document.getElementById("debtDetailSub").innerText = "Все начисления из кассы и частичные возвраты";
+  document.getElementById("debtDetailTotalVal").innerText = total.toLocaleString("ru-RU") + " ₽";
+  document.getElementById("inpCardDebtAmount").value = "";
+
+  var tb = document.getElementById("debtSingleUserTbody");
+  tb.innerHTML = "";
+  var userOps = store.debtLog.filter(function(r) {
+    var t = (r.type || "").toLowerCase();
+    var g = (r.guest || "").toLowerCase();
+    return g === name.toLowerCase() || t.indexOf("(" + name.toLowerCase() + ")") !== -1;
+  });
+
+  if (userOps.length === 0) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">Операций пока нет</td></tr>';
+    return;
+  }
+  userOps.forEach(function(r) {
+    var tr = document.createElement("tr");
+    var isPay = (r.type || "").toLowerCase().indexOf("погашено") !== -1 || Number(r.sum) < 0;
+    var color = isPay ? "#4ade80" : "#f87171";
+    tr.innerHTML =
+      '<td>' + escHtml_(r.date) + '</td>' +
+      '<td><strong>' + escHtml_(r.item) + '</strong></td>' +
+      '<td style="color:' + color + ';">' + escHtml_(r.type) + '</td>' +
+      '<td style="text-align:right; font-weight:800; color:' + color + ';">' + escHtml_(r.sum) + '</td>' +
+      '<td style="text-align:center;"><button title="Удалить запись" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:15px; padding:4px;" onclick="actDeleteDebtRow(\'' + escHtml_(r.id) + '\')">✖</button></td>';
+    tb.appendChild(tr);
+  });
+}
+
+function clearDebtorDetailPanel() {
+  document.getElementById("debtLeftName").innerText = "— выберите гостя —";
+  document.getElementById("debtLeftBalance").innerText = "0 ₽";
+  document.getElementById("debtDetailName").innerText = "Нажмите на плитку выше";
+  document.getElementById("debtDetailSub").innerText = "чтобы увидеть все записи и возвраты";
+  document.getElementById("debtDetailTotalVal").innerText = "0 ₽";
+  document.getElementById("debtSingleUserTbody").innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">Список пуст</td></tr>';
+}
+
+function setPartialPayAmount(mode) {
+  var name = activeDebtorName || document.getElementById("selDebtGuest").value;
+  var found = store.guests.find(function(x) { return x.name === name; });
+  var total = found ? (found.debt || 0) : 0;
+  var inp = document.getElementById("inpCardDebtAmount");
+  if (mode === "all") inp.value = total;
+  else if (mode === "half") inp.value = Math.round(total / 2);
+  else inp.value = mode;
+}
+
+function actCardDebtPay() {
+  var name = activeDebtorName || document.getElementById("selDebtGuest").value;
+  if (!name) { alert("Выберите гостя или плитку!"); return; }
+  var amt = parseFloat(document.getElementById("inpCardDebtAmount").value) || 0;
+  if (amt <= 0) { alert("Укажите сумму оплаты!"); return; }
+  var payType = document.getElementById("selCardDebtPayType").value;
+
+  var now = new Date();
+  var opId = uid_("dpay");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "debt_pay", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateIso_(now),
+    guest: name, amount: amt, payType: payType
+  });
+  alert("✅ Погашено " + amt + " ₽!");
+}
+
+function actClearAllDebt() {
+  var name = activeDebtorName || document.getElementById("selDebtGuest").value;
+  if (!name) { alert("Выберите гостя!"); return; }
+  var found = store.guests.find(function(x) { return x.name === name; });
+  var total = found ? (found.debt || 0) : 0;
+  if (total <= 0) { alert("Долг уже равен 0!"); return; }
+  if (!confirm("Обнулить (списать) весь долг «" + name + "» на сумму " + total + " ₽?")) return;
+
+  var now = new Date();
+  var opId = uid_("dclr");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "debt_clear", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateIso_(now),
+    guest: name
+  });
+  alert("🧹 Долг полностью обнулён!");
+}
+
+function actDeleteDebtRow(opId) {
+  if (!opId || !confirm("Удалить эту запись из журнала долгов? Баланс пересчитается.")) return;
+  db.collection("pos_ops").doc(opId).delete();
+}
+
+function promptNewGuestFast() {
+  var n = prompt("Введите имя Гостя или название Кафе:");
+  if (!n || !n.trim()) return;
+  var nm = n.trim();
+  if ((fbState.meta.guests || []).some(function(g) { return g.toLowerCase() === nm.toLowerCase(); })) {
+    alert("⚠️ «" + nm + "» уже есть в списке!"); return;
+  }
+  saveMeta_({ guests: (fbState.meta.guests || []).concat([nm]) });
+  activeDebtorName = nm;
+  alert("✅ «" + nm + "» добавлен!");
+  if (document.getElementById("scrChooseGuestForDebt").style.display === "flex") goToChooseGuestScreen();
+}
+
+function openManageGuestsModal() { document.getElementById("modalManageGuests").style.display = "flex"; renderManageGuestsList(); }
+function closeManageGuestsModal() { document.getElementById("modalManageGuests").style.display = "none"; }
+
+function renderManageGuestsList() {
+  var box = document.getElementById("manageGuestsList");
+  box.innerHTML = "";
+  if (!store.guests || store.guests.length === 0) {
+    box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:16px;">Список пуст</div>'; return;
+  }
+  store.guests.forEach(function(g) {
+    var row = document.createElement("div");
+    row.style = "display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155;";
+    var infoDiv = document.createElement("div");
+    var nameStrong = document.createElement("strong"); nameStrong.innerText = "👤 " + g.name;
+    var debtDiv = document.createElement("div"); debtDiv.style = "font-size:12px; color:#94a3b8;";
+    debtDiv.innerText = "Долг: " + (g.debt || 0).toLocaleString("ru-RU") + " ₽";
+    infoDiv.appendChild(nameStrong); infoDiv.appendChild(debtDiv);
+    var delBtn = document.createElement("button");
+    delBtn.style = "background:#dc2626; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;";
+    delBtn.innerText = "🗑️ Убрать";
+    delBtn.onclick = function() { actDeleteGuestCompletely(g.name); };
+    row.appendChild(infoDiv); row.appendChild(delBtn);
+    box.appendChild(row);
+  });
+}
+
+function addGuestFromModal() {
+  var inp = document.getElementById("inpFastAddGuest");
+  var n = inp.value.trim();
+  if (!n) { alert("Введите имя!"); return; }
+  if ((fbState.meta.guests || []).some(function(g) { return g.toLowerCase() === n.toLowerCase(); })) {
+    alert("⚠️ Уже есть!"); return;
+  }
+  saveMeta_({ guests: (fbState.meta.guests || []).concat([n]) });
+  inp.value = "";
+  activeDebtorName = n;
+  renderManageGuestsList();
+}
+
+function actDeleteGuestCompletely(name) {
+  if (!confirm("Удалить «" + name + "» из списка гостей?")) return;
+  saveMeta_({ guests: (fbState.meta.guests || []).filter(function(g) { return g.toLowerCase() !== name.toLowerCase(); }) });
+  if (activeDebtorName === name) activeDebtorName = "";
+  renderManageGuestsList();
+}
+
+// =============================================================
+// ОТЧЕТНОСТЬ И АНАЛИТИКА (POS ДАШБОРД)
+// =============================================================
+function computeReportData_(period) {
+  var now = new Date();
+  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var startDate = new Date(todayStart.getTime());
+  var endDate = new Date(todayStart.getTime());
+  var periodLabel = "Сегодня";
+
+  if (period === "yesterday") {
+    startDate.setDate(startDate.getDate() - 1);
+    endDate.setDate(endDate.getDate() - 1);
+    periodLabel = "Вчера";
+  } else if (period === "week") {
+    startDate.setDate(startDate.getDate() - 6);
+    periodLabel = "Последние 7 дней";
+  } else if (period === "month") {
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    periodLabel = "Текущий месяц";
+  }
+
+  var totalRev = 0, totalCost = 0, cashRev = 0, cardRev = 0, debtIss = 0, debtPaid = 0, debtPaidCash = 0, writeOffs = 0;
+  var checksCount = 0;
+  var hallsMap = {};
+  var itemsMap = {};
+
+  fbState.ops.forEach(function(op) {
+    var dObj = parseRuDateOnly_(op.dateStr);
+    if (!dObj || dObj < startDate || dObj > endDate) return;
+
+    if (op.type === "sale") {
+      checksCount++;
+      var s = Number(op.totalSum) || 0;
+      totalRev += s;
+      var pt = (op.paymentType || "").toLowerCase();
+      if (pt.indexOf("нал") !== -1) cashRev += s;
+      else if (pt.indexOf("долг") !== -1) debtIss += s;
+      else cardRev += s;
+
+      var hName = op.hall || "Без зала";
+      hallsMap[hName] = (hallsMap[hName] || 0) + s;
+
+      (op.items || []).forEach(function(it) {
+        totalCost += Number(it.realCost) || 0;
+        if (!itemsMap[it.name]) itemsMap[it.name] = { name: it.name, qty: 0, sum: 0 };
+        itemsMap[it.name].qty += Number(it.qty) || 0;
+        itemsMap[it.name].sum += Number(it.sum) || 0;
+      });
+    } else if (op.type === "debt_pay") {
+      var amt = Number(op.amount) || 0;
+      debtPaid += amt;
+      if ((op.payType || "").toLowerCase().indexOf("нал") !== -1) debtPaidCash += amt;
+    } else if (op.type === "writeoff") {
+      writeOffs += Number(op.lossSum) || 0;
+    }
+  });
+
+  var startCash = Number((fbState.meta.shift || {}).startCash) || 0;
+  var avgCheck = checksCount > 0 ? Math.round(totalRev / checksCount) : 0;
+  var grossProfit = totalRev - totalCost;
+  var cashInBox = startCash + cashRev + debtPaidCash;
+
+  var byHalls = Object.keys(hallsMap).map(function(k) { return { name: k, sum: hallsMap[k] }; }).sort(function(a, b) { return b.sum - a.sum; });
+  var topItems = Object.keys(itemsMap).map(function(k) { return itemsMap[k]; }).sort(function(a, b) { return b.sum - a.sum; }).slice(0, 5);
+
+  return {
+    periodLabel: periodLabel, startCash: startCash, totalRev: totalRev, totalCost: totalCost,
+    grossProfit: grossProfit, checksCount: checksCount, avgCheck: avgCheck, cashRev: cashRev,
+    cardRev: cardRev, debtIss: debtIss, debtPaid: debtPaid, debtPaidCash: debtPaidCash,
+    cashInBox: cashInBox, writeOffs: writeOffs, byHalls: byHalls, topItems: topItems
+  };
+}
+
+function actOpenReport() {
+  showScreen("scrReport");
+  var tabs = document.querySelectorAll("#repPeriodTabs .c-tab");
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+  if (tabs.length > 0) tabs[0].classList.add("active");
+  loadProReport("today");
+}
+
+function loadProReport(period, btnEl) {
+  currentReportPeriod = period || "today";
+  if (btnEl) {
+    var tabs = document.querySelectorAll("#repPeriodTabs .c-tab");
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+    btnEl.classList.add("active");
+  }
+  var r = computeReportData_(currentReportPeriod);
+  document.getElementById("repPeriodLabel").innerText = "Период: " + r.periodLabel + " • Размен на начало: " + (r.startCash || 0).toLocaleString("ru-RU") + " ₽";
+  var marginPct = r.totalRev > 0 ? Math.round((r.grossProfit / r.totalRev) * 100) : 0;
+
+  var kpis = [
+    { title: "💰 Выручка", val: r.totalRev.toLocaleString("ru-RU") + " ₽", sub: "За выбранный период", col: "#38bdf8" },
+    { title: "📈 Валовая прибыль", val: r.grossProfit.toLocaleString("ru-RU") + " ₽", sub: "Маржа: " + marginPct + "%", col: "#4ade80" },
+    { title: "📉 Себестоимость", val: r.totalCost.toLocaleString("ru-RU") + " ₽", sub: "Фудкост: " + (r.totalRev > 0 ? Math.round((r.totalCost / r.totalRev) * 100) : 0) + "%", col: "#94a3b8" },
+    { title: "🧾 Средний чек", val: r.avgCheck.toLocaleString("ru-RU") + " ₽", sub: "Всего чеков: " + r.checksCount + " шт.", col: "#a78bfa" },
+    { title: "🏦 Наличные в кассе", val: r.cashInBox.toLocaleString("ru-RU") + " ₽", sub: "С учетом размена и возвратов", col: "#4ade80" },
+    { title: "🗑️ Списания / Потери", val: r.writeOffs.toLocaleString("ru-RU") + " ₽", sub: "Бой и порча за период", col: "#f87171" }
+  ];
+
+  var kpiHtml = "";
+  kpis.forEach(function(k) {
+    kpiHtml +=
+      '<div style="background:#1e293b; border:1px solid #334155; border-radius:12px; padding:14px;">' +
+        '<div style="font-size:12px; color:#94a3b8; font-weight:700;">' + k.title + '</div>' +
+        '<div style="font-size:21px; font-weight:900; color:' + k.col + '; margin:6px 0 4px;">' + k.val + '</div>' +
+        '<div style="font-size:11px; color:#64748b;">' + k.sub + '</div>' +
+      '</div>';
+  });
+  document.getElementById("repKpiGrid").innerHTML = kpiHtml;
+
+  var payRows = [
+    { label: "💵 Наличные (продажи)", val: r.cashRev, col: "#4ade80" },
+    { label: "💳 Карта / QR / Безнал", val: r.cardRev, col: "#38bdf8" },
+    { label: "👥 Отгружено в долг", val: r.debtIss, col: "#fb923c" },
+    { label: "✅ Погашено долгов (приход)", val: r.debtPaid, col: "#10b981" }
+  ];
+  var payHtml = "";
+  payRows.forEach(function(p) {
+    payHtml +=
+      '<div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:10px 12px; border-radius:8px;">' +
+        '<span style="font-size:13px;">' + p.label + '</span>' +
+        '<strong style="font-size:15px; color:' + p.col + ';">' + (p.val || 0).toLocaleString("ru-RU") + ' ₽</strong>' +
+      '</div>';
+  });
+  document.getElementById("repPaymentsBox").innerHTML = payHtml;
+
+  var hallsHtml = "";
+  if (!r.byHalls || r.byHalls.length === 0) {
+    hallsHtml = '<div style="color:#94a3b8; text-align:center; padding:16px;">Продаж за период нет</div>';
+  } else {
+    r.byHalls.forEach(function(h) {
+      var pct = r.totalRev > 0 ? Math.round((h.sum / r.totalRev) * 100) : 0;
+      hallsHtml +=
+        '<div style="background:#0f172a; padding:10px 12px; border-radius:8px;">' +
+          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:700;">🏛️ ' + escHtml_(h.name) + '</span>' +
+            '<strong style="color:#38bdf8;">' + h.sum.toLocaleString("ru-RU") + ' ₽ (' + pct + '%)</strong>' +
+          '</div>' +
+          '<div style="height:5px; background:#1e293b; border-radius:4px; overflow:hidden;">' +
+            '<div style="height:100%; width:' + pct + '%; background:#38bdf8;"></div>' +
+          '</div>' +
+        '</div>';
+    });
+  }
+  document.getElementById("repHallsBox").innerHTML = hallsHtml;
+
+  var tb = document.getElementById("repTopItemsTbody");
+  tb.innerHTML = "";
+  if (!r.topItems || r.topItems.length === 0) {
+    tb.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">Нет продаж за этот период</td></tr>';
+  } else {
+    r.topItems.forEach(function(item, idx) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td><strong>' + (idx + 1) + '</strong></td>' +
+        '<td><strong>' + escHtml_(item.name) + '</strong></td>' +
+        '<td style="text-align:right;">' + Number(item.qty).toFixed(2).replace(/\.00$/, "") + '</td>' +
+        '<td style="text-align:right; color:#4ade80; font-weight:800;">' + item.sum.toLocaleString("ru-RU") + ' ₽</td>';
+      tb.appendChild(tr);
+    });
+  }
+}
+
+// =============================================================
+// СПИСАНИЕ, ПРИХОД (7% ОТХОД НА МЯСО), СКЛАД, ЧЕКИ, СМЕНА
+// =============================================================
+function openWriteOffScreen() {
+  showScreen("scrWriteOff");
+  document.getElementById("inpWoQty").value = "1";
+  document.getElementById("inpWoCost").value = "0";
+  document.getElementById("inpWoFreePrice").value = "";
+  document.getElementById("inpWoNote").value = "";
+  var selCat = document.getElementById("selWoCat");
+  selCat.innerHTML = "";
+  var cats = [];
+  store.catalogItems.forEach(function(i) { if (i.category && cats.indexOf(i.category) === -1) cats.push(i.category); });
+  if (cats.indexOf("Заготовки") === -1) cats.push("Заготовки");
+  cats.push("посуда / инвентарь");
+  cats.forEach(function(c) {
+    var opt = document.createElement("option"); opt.value = c; opt.innerText = c; selCat.appendChild(opt);
+  });
+  onWriteOffCatChanged();
+}
+
+function onWriteOffCatChanged() {
+  var cat = document.getElementById("selWoCat").value;
+  var selItem = document.getElementById("selWoItem");
+  var wrap = document.getElementById("woCustomItemWrap");
+  selItem.innerHTML = "";
+  if (cat === "посуда / инвентарь") {
+    wrap.style.display = "block";
+    var opt = document.createElement("option"); opt.value = "__custom__"; opt.innerText = "-- Ввести вручную ниже --"; selItem.appendChild(opt);
+    document.getElementById("inpWoCost").value = 0;
+  } else {
+    wrap.style.display = "none";
+    var items = store.skladItems.filter(function(i) { return i.category === cat; });
+    if (items.length === 0) items = store.catalogItems.filter(function(i) { return i.category === cat; });
+    items.forEach(function(i) {
+      var opt = document.createElement("option"); opt.value = i.name; opt.innerText = i.name; selItem.appendChild(opt);
+    });
+    if (items.length === 0) document.getElementById("inpWoCost").value = 0;
+    onWriteOffItemChanged();
+  }
+  calcWriteOffTotal();
+}
+
+function onWriteOffItemChanged() {
+  var name = document.getElementById("selWoItem").value;
+  var found = store.skladItems.find(function(i) { return i.name === name; });
+  document.getElementById("inpWoCost").value = found ? (found.cost || 0) : 0;
+  calcWriteOffTotal();
+}
+
+function calcWriteOffTotal() {
+  var q = parseFloat(document.getElementById("inpWoQty").value) || 0;
+  var c = parseFloat(document.getElementById("inpWoCost").value) || 0;
+  var f = parseFloat(document.getElementById("inpWoFreePrice").value) || 0;
+  var total = f > 0 ? f : (q * c);
+  document.getElementById("inpWoTotal").value = total.toLocaleString("ru-RU") + " ₽";
+}
+
+function actSaveWriteOff() {
+  var cat = document.getElementById("selWoCat").value;
+  var item = document.getElementById("selWoItem").value;
+  if (item === "__custom__") item = document.getElementById("inpWoCustomItem").value.trim();
+  if (!item) { alert("Укажите объект списания!"); return; }
+
+  var qty = Number(document.getElementById("inpWoQty").value) || 1;
+  var cost = Number(document.getElementById("inpWoCost").value) || 0;
+  var freePrice = Number(document.getElementById("inpWoFreePrice").value) || 0;
+  var lossSum = (cost > 0 ? cost : freePrice) * qty;
+  var now = new Date();
+  var opId = uid_("wo");
+
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "writeoff", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateRu_(now),
+    cat: cat, item: item, qty: qty, cost: cost, freePrice: freePrice,
+    reason: document.getElementById("selWoReason").value, lossSum: lossSum,
+    note: document.getElementById("inpWoNote").value.trim()
+  });
+  document.getElementById("inpWoNote").value = "";
+  alert("✅ Списание зафиксировано!");
+}
+
+function onPrExpiryModeChange() {
+  var mode = document.getElementById("selPrExpiryMode").value;
+  var inpNum = document.getElementById("inpPrExpiry");
+  var inpDate = document.getElementById("inpPrExpiryDate");
+  var lbl = document.getElementById("lblPrExpiryVal");
+  if (mode === "date") { lbl.innerText = "Годен до даты:"; inpNum.style.display = "none"; inpDate.style.display = "block"; }
+  else if (mode === "none") { lbl.innerText = "Срок годности:"; inpNum.style.display = "block"; inpNum.value = "0"; inpDate.style.display = "none"; }
+  else { lbl.innerText = "Срок годн. (мес, 0 = без срока):"; inpNum.style.display = "block"; if (inpNum.value === "0") inpNum.value = "12"; inpDate.style.display = "none"; }
+}
+
+function openPrihodScreen() {
+  showScreen("scrPrihod");
+  document.getElementById("inpPrPack").value = "1000";
+  document.getElementById("inpPrQty").value = "10";
+  document.getElementById("inpPrLoss").value = "0";
+  document.getElementById("selPrExpiryMode").value = "months";
+  document.getElementById("inpPrExpiry").value = "12";
+  document.getElementById("inpPrExpiryDate").value = "";
+  onPrExpiryModeChange();
+  document.getElementById("inpPrCost").value = "";
+  document.getElementById("inpPrPriceT").value = "";
+  document.getElementById("inpPrPriceG").value = "";
+  document.getElementById("inpPrNote").value = "Приход сырья";
+  var sel = document.getElementById("selPrihodItem");
+  sel.innerHTML = "<option value=''>-- Выберите товар / сырье --</option>";
+  store.catalogItems.forEach(function(item) {
+    var opt = document.createElement("option"); opt.value = item.name; opt.innerText = item.name + " (" + item.category + ")"; sel.appendChild(opt);
+  });
+  onPrihodItemSelect();
+}
+
+function onPrihodItemSelect() {
+  var name = document.getElementById("selPrihodItem").value;
+  var found = store.catalogItems.find(function(x) { return x.name === name; });
+  document.getElementById("inpPrCatSub").value = found ? (found.category + " / " + found.subcategory) : "";
+  if (found && found.subcategory && found.subcategory.toLowerCase().indexOf("мяс") !== -1) {
+    document.getElementById("inpPrLoss").value = "7";
+  } else {
+    document.getElementById("inpPrLoss").value = "0";
+  }
+  updatePrihodNetPreview();
+}
+
+function updatePrihodNetPreview() {
+  var q = parseFloat(document.getElementById("inpPrQty").value) || 0;
+  var loss = parseFloat(document.getElementById("inpPrLoss").value) || 0;
+  var net = Math.round(q * (1 - loss / 100) * 1000) / 1000;
+  var name = document.getElementById("selPrihodItem").value;
+  var found = store.catalogItems.find(function(x) { return x.name === name; });
+  var unit = found ? found.unit : "ед.";
+  document.getElementById("prNetPreview").innerText = "На склад пойдёт (нетто): " + net + " " + unit + (loss > 0 ? (" (минус " + loss + "% отход)") : "");
+}
+
+function actSavePrihod() {
+  var name = document.getElementById("selPrihodItem").value;
+  if (!name) { alert("Выберите товар!"); return; }
+  var catObj = fbState.catalog.find(function(x) { return x.name === name; });
+
+  var grossQty = parseFloat(document.getElementById("inpPrQty").value) || 0;
+  var lossPct = parseFloat(document.getElementById("inpPrLoss").value) || 0;
+  var netQty = Math.round(grossQty * (1 - lossPct / 100) * 1000) / 1000;
+  var grossCost = parseFloat(document.getElementById("inpPrCost").value) || 0;
+  var netCost = (grossCost > 0 && netQty > 0) ? Math.round(((grossCost * grossQty) / netQty) * 100) / 100 : 0;
+
+  var expMode = document.getElementById("selPrExpiryMode").value;
+  var expiryVal = "Без срока";
+  if (expMode === "date") {
+    var dStr = document.getElementById("inpPrExpiryDate").value;
+    if (dStr) { var parts = dStr.split("-"); expiryVal = parts[2] + "." + parts[1] + "." + parts[0]; }
+  } else if (expMode === "months") {
+    var mNum = parseFloat(document.getElementById("inpPrExpiry").value);
+    if (!isNaN(mNum) && mNum > 0) expiryVal = mNum + " мес.";
+  }
+
+  var noteText = document.getElementById("inpPrNote").value.trim();
+  if (lossPct > 0) noteText += " (брутто " + grossQty + ", -" + lossPct + "% отход)";
+
+  var pack = Number(document.getElementById("inpPrPack").value) || 1;
+  var pTanz = Number(document.getElementById("inpPrPriceT").value) || (catObj ? catObj.priceTanz : 0);
+  var pGame = Number(document.getElementById("inpPrPriceG").value) || (catObj ? catObj.priceGame : 0);
+
+  if (catObj) {
+    db.collection("pos_catalog").doc(catObj.id).set({
+      id: catObj.id, category: catObj.category, subcategory: catObj.subcategory,
+      name: catObj.name, unit: catObj.unit, minStock: catObj.minStock || 0,
+      packaging: pack, cost: netCost || catObj.cost || 0, priceTanz: pTanz, priceGame: pGame
+    });
+  }
+
+  var now = new Date();
+  var opId = uid_("pr");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "prihod", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateRu_(now),
+    name: name, qty: netQty, cost: netCost, expiry: expiryVal, note: noteText
+  });
+
+  alert("✅ Партия принята! Зачислено на склад (нетто): " + netQty + " " + (catObj ? catObj.unit : "шт"));
+  showScreen("scrStock");
+}
+
+function openTableViewer(sheetName, title) {
+  document.getElementById("tvTitle").innerText = title;
+  var thead = document.getElementById("tvThead"), tbody = document.getElementById("tvTbody");
+  thead.innerHTML = ""; tbody.innerHTML = "";
+  showScreen("scrTableViewer");
+
+  var headers = []; var rows = [];
+  if (sheetName === "справочник") {
+    headers = ["Категория", "Подкатегория", "Товар", "Ед. изм.", "Мин. остаток"];
+    rows = store.catalogItems.map(function(c) { return [c.category, c.subcategory, c.name, c.unit, c.minStock]; });
+  } else if (sheetName === "список покупок") {
+    headers = ["Категория", "Товар", "Текущий остаток", "Мин. остаток", "Заказать"];
+    rows = store.allPriceItems.filter(function(i) {
+      var c = store.catalogItems.find(function(x) { return x.name === i.name; });
+      return c && i.stock <= (c.minStock || 0);
+    }).map(function(i) {
+      var c = store.catalogItems.find(function(x) { return x.name === i.name; });
+      var need = Math.max(0, (c.minStock || 0) - i.stock);
+      return [i.category, i.name, i.stock + " " + i.unit, c.minStock, need.toFixed(2)];
+    });
+  } else if (sheetName === "журнал приходов") {
+    headers = ["Дата", "Товар", "Кол-во", "Себестоимость", "Срок годн.", "Примечание"];
+    rows = fbState.ops.filter(function(o) { return o.type === "prihod"; }).sort(function(a, b) { return b.ts - a.ts; })
+      .map(function(o) { return [o.dateStr, o.name, o.qty, o.cost + " ₽", o.expiry || "—", o.note || ""]; });
+  } else if (sheetName === "заготовки") {
+    headers = ["Дата", "Заготовка", "Кол-во", "Ед.", "Место"];
+    rows = fbState.ops.filter(function(o) { return o.type === "prep"; }).sort(function(a, b) { return b.ts - a.ts; })
+      .map(function(o) { return [o.dateStr, o.name, o.qty, o.unit || "шт", o.location || "Морозилка"]; });
+  } else if (sheetName === "списание") {
+    headers = ["Дата", "Категория", "Товар", "Кол-во", "Причина", "Убыток"];
+    rows = fbState.ops.filter(function(o) { return o.type === "writeoff"; }).sort(function(a, b) { return b.ts - a.ts; })
+      .map(function(o) { return [o.dateStr, o.cat, o.item, o.qty, o.reason, (o.lossSum || 0) + " ₽"]; });
+  } else if (sheetName === "база чеков") {
+    headers = ["Дата", "Чек", "Позиции", "Зал / Гость", "Сумма", "Оплата"];
+    rows = fbState.ops.filter(function(o) { return o.type === "sale"; }).sort(function(a, b) { return b.ts - a.ts; })
+      .map(function(o) {
+        var txt = (o.items || []).map(function(x) { return x.name + " x" + x.qty; }).join(", ");
+        return [o.dateStr, o.checkNum, txt, o.hallOrGuest, o.totalSum + " ₽", o.paymentType];
+      });
+  } else if (sheetName === "инвентаризация") {
+    headers = ["Дата", "Позиций", "Недостача", "Излишек", "Итог баланс", "Примечание"];
+    rows = fbState.ops.filter(function(o) { return o.type === "inventory"; }).sort(function(a, b) { return b.ts - a.ts; })
+      .map(function(o) {
+        return [
+          o.dateStr,
+          (o.items || []).length + " шт.",
+          "-" + (o.totalShortage || 0).toLocaleString("ru-RU") + " ₽",
+          "+" + (o.totalSurplus || 0).toLocaleString("ru-RU") + " ₽",
+          (o.netDiff || 0).toLocaleString("ru-RU") + " ₽",
+          o.note || ""
+        ];
+      });
+  } else {
+    headers = ["Статус", "Дата", "Открытие", "Размен"];
+    var sh = fbState.meta.shift || {};
+
+    rows = [[sh.isOpen ? "🟢 Открыта" : "🔴 Закрыта", sh.date || "—", sh.openTime || "—", (sh.startCash || 0) + " ₽"]];
+  }
+
+  if (rows.length === 0) { tbody.innerHTML = "<tr><td style='padding:16px;'>Пусто.</td></tr>"; return; }
+  var hr = document.createElement("tr");
+  headers.forEach(function(h) { var th = document.createElement("th"); th.innerText = h; hr.appendChild(th); });
+  thead.appendChild(hr);
+  rows.forEach(function(r) {
+    var tr = document.createElement("tr");
+    r.forEach(function(c) { var td = document.createElement("td"); td.innerText = c; tr.appendChild(td); });
+    tbody.appendChild(tr);
+  });
+}
+
+function actOpenChecks() {
+  showScreen("scrChecks");
+  var tb = document.getElementById("checksTbody");
+  tb.innerHTML = "";
+  var todayRu = fmtDateRu_(new Date());
+  var sales = fbState.ops.filter(function(o) { return o.type === "sale" && (o.dateStr || "").indexOf(todayRu) === 0; })
+    .sort(function(a, b) { return b.ts - a.ts; });
+
+  if (sales.length === 0) {
+    tb.innerHTML = "<tr><td colspan='8' style='text-align:center;'>Операций сегодня нет.</td></tr>"; return;
+  }
+  sales.forEach(function(op) {
+    (op.items || []).forEach(function(it) {
+      var tr = document.createElement("tr");
+      var printBtn = document.createElement("button");
+      printBtn.className = "btn-top";
+      printBtn.style = "padding:4px 8px; min-height:28px; font-size:11px; background:#0284c7;";
+      printBtn.innerText = "🖨️";
+      printBtn.onclick = function() {
+        showReceiptModal({
+          checkNum: op.checkNum, dateTime: op.dateStr, hall: op.hallOrGuest,
+          paymentType: op.paymentType, items: op.items
+        });
+      };
+      var timeOnly = (op.dateStr || "").slice(11);
+      tr.innerHTML = "<td>" + escHtml_(timeOnly) + "</td><td><strong>" + escHtml_(op.checkNum) + "</strong></td><td>" + escHtml_(it.name) + "</td><td>" + escHtml_(op.hallOrGuest) + "</td><td>" + escHtml_(it.desc || it.qty) + "</td><td style='color:#4ade80; font-weight:700;'>" + it.sum + " ₽</td><td>" + escHtml_(op.paymentType) + "</td>";
+      var tdPrint = document.createElement("td"); tdPrint.appendChild(printBtn); tr.appendChild(tdPrint);
+      tb.appendChild(tr);
+    });
+  });
+}
+
+function actOpenShift() {
+  var c = prompt("Введите сумму размена на начало смены (₽):", "3000");
+  if (c === null) return;
+  var s = parseFloat(c.replace(/[^\d.]/g, "")) || 0;
+  var now = new Date();
+  saveMeta_({ shift: { isOpen: true, date: fmtDateRu_(now), openTime: now.toTimeString().slice(0, 8), startCash: s } });
+  alert("🟢 Смена открыта!");
+}
+
+function actCloseShift() {
+  if (!confirm("Закрыть смену и сформировать Z-отчет?")) return;
+  var r = computeReportData_("today");
+  var sh = fbState.meta.shift || {};
+  sh.isOpen = false;
+  saveMeta_({ shift: sh });
+  var summary =
+    "Чеков: " + r.checksCount +
+    "\nВыручка: " + r.totalRev.toLocaleString("ru-RU") + " ₽" +
+    "\n• Наличные (с возвратом долгов нал): " + (r.cashRev + r.debtPaidCash).toLocaleString("ru-RU") + " ₽" +
+    "\n• Безнал: " + r.cardRev.toLocaleString("ru-RU") + " ₽" +
+    "\n• В долг / Опт кафе: " + r.debtIss.toLocaleString("ru-RU") + " ₽";
+  alert("🔴 Z-ОТЧЕТ!\n\n" + summary);
+}
+
+function drawStockList() {
+  var box = document.getElementById("stockHolder");
+  var q = (document.getElementById("stockSearch").value || "").trim().toLowerCase();
+  box.innerHTML = "";
+  var filtered = store.skladItems.filter(function(i) {
+    return !q || (i.name && i.name.toLowerCase().indexOf(q) !== -1) || (i.category && i.category.toLowerCase().indexOf(q) !== -1);
+  });
+  if (filtered.length === 0) {
+    box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:20px;">Ничего не найдено</div>'; return;
+  }
+  filtered.forEach(function(i) {
+    var d = document.createElement("div");
+    d.style = "background:#1e293b; padding:12px; border-radius:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;";
+    d.innerHTML =
+      '<div><strong>' + escHtml_(i.name) + '</strong> <span style="font-size:11px;">' + escHtml_(i.status || "") + '</span>' +
+      '<div style="font-size:12px; color:#94a3b8;">' + escHtml_(i.category) + ' / ' + escHtml_(i.subcategory) + ' • Целых: ' + (i.whole || 0) + ', Откр: ' + (i.open || 0) + '</div></div>' +
+      '<div style="text-align:right;"><div style="color:#4ade80; font-weight:800;">' + Number(i.stock || 0).toFixed(2).replace(/\.00$/, "") + ' ' + escHtml_(i.unit) + '</div>' +
+      '<div style="font-size:11px; color:#94a3b8;">Цена: ' + i.priceTanz + ' ₽' + (i.optPrice ? (' • Кафе: ' + i.optPrice + ' ₽') : '') + '</div></div>';
+    box.appendChild(d);
+  });
+}
+
+function openPriceEditorScreen() {
+  showScreen("scrPriceEditor");
+  var sel = document.getElementById("priceCatFilter");
+  var prev = sel ? sel.value : "";
+  if (sel) {
+    sel.innerHTML = "<option value=''>Все категории</option>";
+    var cats = [];
+    (store.allPriceItems || []).forEach(function(i) { if (i.category && cats.indexOf(i.category) === -1) cats.push(i.category); });
+    cats.forEach(function(c) { var o = document.createElement("option"); o.value = c; o.innerText = c; sel.appendChild(o); });
+    if (prev && cats.indexOf(prev) !== -1) sel.value = prev;
+  }
+  drawPriceEditorList();
+}
+
+function drawPriceEditorList() {
+  var box = document.getElementById("priceEditorList"); if (!box) return;
+  box.innerHTML = "";
+  var q = (document.getElementById("priceSearch") ? document.getElementById("priceSearch").value : "").trim().toLowerCase();
+  var cat = document.getElementById("priceCatFilter") ? document.getElementById("priceCatFilter").value : "";
+
+  var list = (store.allPriceItems || []).filter(function(i) { return (!cat || i.category === cat) && (!q || (i.name && i.name.toLowerCase().indexOf(q) !== -1)); });
+  if (list.length === 0) { box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:20px;">Товары не найдены</div>'; return; }
+  list.forEach(function(item) {
+    var row = document.createElement("div"); row.style = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:10px; align-items:center;";
+    var info = document.createElement("div"); info.innerHTML = "<strong>" + escHtml_(item.name) + "</strong><div style='font-size:11px; color:#94a3b8;'>" + escHtml_(item.category || "—") + " / " + escHtml_(item.subcategory || "—") + "</div>";
+    var inpC = document.createElement("input"); inpC.type = "number"; inpC.value = item.cost || 0; inpC.title = "Себестоимость"; inpC.style = "width:100%; padding:8px; background:#1e293b; border:1px solid #334155; border-radius:6px; color:#facc15; font-weight:700;";
+    var inpT = document.createElement("input"); inpT.type = "number"; inpT.value = item.priceTanz || 0; inpT.title = "Цена Танцпол"; inpT.style = "width:100%; padding:8px; background:#1e293b; border:1px solid #334155; border-radius:6px; color:#4ade80; font-weight:700;";
+    var inpG = document.createElement("input"); inpG.type = "number"; inpG.value = item.priceGame || 0; inpG.title = "Цена Игровой"; inpG.style = "width:100%; padding:8px; background:#1e293b; border:1px solid #334155; border-radius:6px; color:#38bdf8; font-weight:700;";
+    var btn = document.createElement("button"); btn.className = "btn-top"; btn.style = "background:#16a34a; min-height:36px;"; btn.innerText = "💾";
+    btn.onclick = function() { actSaveProductPrice(item, inpC.value, inpT.value, inpG.value); };
+    row.appendChild(info); row.appendChild(inpC); row.appendChild(inpT); row.appendChild(inpG); row.appendChild(btn); box.appendChild(row);
+  });
+}
+
+function actSaveProductPrice(item, cost, pTanz, pGame) {
+  var catObj = fbState.catalog.find(function(c) { return c.name.toLowerCase() === item.name.toLowerCase(); });
+  if (catObj) {
+    db.collection("pos_catalog").doc(catObj.id).set({
+      id: catObj.id, category: catObj.category, subcategory: catObj.subcategory,
+      name: catObj.name, unit: catObj.unit, minStock: catObj.minStock || 0,
+      packaging: catObj.packaging || 1,
+      cost: Number(cost) || 0, priceTanz: Number(pTanz) || 0, priceGame: Number(pGame) || 0
+    });
+  }
+  alert("✅ Цены для «" + item.name + "» обновлены!");
+}
+
+// =============================================================
+// QR-КОД: ЗАГРУЗКА ИЗ ГАЛЕРЕИ И ПРОСТОЙ ПОКАЗ КАРТИНКИ
+// =============================================================
+function openQrPayModal() {
+  closePayDialog();
+  document.getElementById("qrPayTotal").innerText = document.getElementById("cartTotalSum").innerText;
+  refreshQrImgView_();
+  document.getElementById("modalQrPay").style.display = "flex";
+}
+
+function refreshQrImgView_() {
+  var img = document.getElementById("qrPayImg");
+  var empty = document.getElementById("qrPayEmpty");
+  var src = fbState.meta.qrImage || "";
+  if (img && empty) {
+    if (src) { img.src = src; img.style.display = "block"; empty.style.display = "none"; }
+    else { img.style.display = "none"; empty.style.display = "block"; }
+  }
+}
+
+function closeQrPayModal() {
+  document.getElementById("modalQrPay").style.display = "none";
+  openPayDialog();
+}
+
+function pickQrFromGallery() {
+  var inp = document.getElementById("inpQrFile");
+  if (inp) { inp.value = ""; inp.click(); }
+}
+
+function onQrFileSelected(inp) {
+  var file = inp.files && inp.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var maxDim = 500, w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      var canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      saveMeta_({ qrImage: dataUrl });
+      refreshQrImgView_();
+      alert("✅ Картинка QR-кода сохранена!");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// =============================================================
+// ИНВЕНТАРИЗАЦИЯ (РЕВИЗИЯ СКЛАДА)
+// =============================================================
+var invDraftMap = {};
+
+function openInventoryScreen() {
+  invDraftMap = {};
+  showScreen("scrInventory");
+  var sel = document.getElementById("invCatFilter");
+  if (sel) {
+    sel.innerHTML = "<option value=''>Все категории</option>";
+    var cats = [];
+    (store.allPriceItems || []).forEach(function(i) {
+      if (i.category && cats.indexOf(i.category) === -1) cats.push(i.category);
+    });
+    cats.forEach(function(c) {
+      var o = document.createElement("option"); o.value = c; o.innerText = c; sel.appendChild(o);
+    });
+  }
+  document.getElementById("invSearch").value = "";
+  document.getElementById("inpInvNote").value = "Ревизия (" + fmtDateRu_(new Date()) + ")";
+  drawInventoryList();
+  recalcInventoryTotals_();
+}
+
+function fillInvByBook() {
+  (store.allPriceItems || []).forEach(function(item) {
+    invDraftMap[item.name.toLowerCase()] = String(item.stock || 0);
+  });
+  drawInventoryList();
+  recalcInventoryTotals_();
+}
+
+function drawInventoryList() {
+  var tb = document.getElementById("invTbody");
+  if (!tb) return;
+  tb.innerHTML = "";
+  var q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
+  var cat = document.getElementById("invCatFilter").value || "";
+
+  var list = (store.allPriceItems || []).filter(function(i) {
+    return (!cat || i.category === cat) && (!q || (i.name && i.name.toLowerCase().indexOf(q) !== -1));
+  });
+
+  if (list.length === 0) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">Позиции не найдены</td></tr>';
+    return;
+  }
+
+  list.forEach(function(item) {
+    var key = item.name.toLowerCase();
+    var book = Number(item.stock) || 0;
+    var hasDraft = invDraftMap[key] !== undefined && invDraftMap[key] !== "";
+    var factVal = hasDraft ? Number(invDraftMap[key]) : book;
+    var diff = Math.round((factVal - book) * 1000) / 1000;
+    var diffSum = Math.round(diff * (Number(item.cost) || 0));
+
+    var diffColor = diff < 0 ? "#f87171" : (diff > 0 ? "#4ade80" : "#94a3b8");
+    var diffText = diff > 0 ? ("+" + diff) : String(diff);
+    var sumText = diffSum > 0 ? ("+" + diffSum.toLocaleString("ru-RU") + " ₽") : (diffSum.toLocaleString("ru-RU") + " ₽");
+
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><strong>' + escHtml_(item.name) + '</strong><div style="font-size:11px; color:#94a3b8;">' + escHtml_(item.category || "—") + ' • ' + (item.cost || 0) + ' ₽/' + escHtml_(item.unit) + '</div></td>' +
+      '<td style="text-align:right; color:#cbd5e1;">' + book + ' ' + escHtml_(item.unit) + '</td>' +
+      '<td></td>' +
+      '<td style="text-align:right; font-weight:800; color:' + diffColor + ';">' + (hasDraft ? (diffText + ' ' + escHtml_(item.unit)) : '—') + '</td>' +
+      '<td style="text-align:right; font-weight:800; color:' + diffColor + ';">' + (hasDraft ? sumText : '—') + '</td>';
+
+    var inp = document.createElement("input");
+    inp.type = "number";
+    inp.step = "any";
+    inp.placeholder = String(book);
+    inp.value = hasDraft ? invDraftMap[key] : "";
+    inp.style = "width:100%; padding:8px; background:#1e293b; border:1px solid " + (hasDraft ? "#38bdf8" : "#334155") + "; border-radius:6px; color:#fff; font-weight:700; text-align:right;";
+    inp.oninput = function() {
+      if (inp.value === "") delete invDraftMap[key];
+      else invDraftMap[key] = inp.value;
+
+      var curFact = inp.value === "" ? book : (Number(inp.value) || 0);
+      var curDiff = Math.round((curFact - book) * 1000) / 1000;
+      var curSum = Math.round(curDiff * (Number(item.cost) || 0));
+      var col = curDiff < 0 ? "#f87171" : (curDiff > 0 ? "#4ade80" : "#94a3b8");
+      var tdDiff = tr.children[3];
+      var tdSum = tr.children[4];
+      tdDiff.style.color = col;
+      tdSum.style.color = col;
+      tdDiff.innerText = inp.value === "" ? "—" : ((curDiff > 0 ? "+" : "") + curDiff + " " + item.unit);
+      tdSum.innerText = inp.value === "" ? "—" : ((curSum > 0 ? "+" : "") + curSum.toLocaleString("ru-RU") + " ₽");
+      recalcInventoryTotals_();
+    };
+    tr.children[2].appendChild(inp);
+    tb.appendChild(tr);
+  });
+}
+
+function recalcInventoryTotals_() {
+  var shortage = 0, surplus = 0;
+  (store.allPriceItems || []).forEach(function(item) {
+    var key = item.name.toLowerCase();
+    if (invDraftMap[key] === undefined || invDraftMap[key] === "") return;
+    var book = Number(item.stock) || 0;
+    var fact = Number(invDraftMap[key]) || 0;
+    var diff = Math.round((fact - book) * 1000) / 1000;
+    var diffSum = Math.round(diff * (Number(item.cost) || 0));
+    if (diffSum < 0) shortage += Math.abs(diffSum);
+    else if (diffSum > 0) surplus += diffSum;
+  });
+  var net = surplus - shortage;
+  document.getElementById("invTotalShortage").innerText = "-" + shortage.toLocaleString("ru-RU") + " ₽";
+  document.getElementById("invTotalSurplus").innerText = "+" + surplus.toLocaleString("ru-RU") + " ₽";
+  var netEl = document.getElementById("invTotalNet");
+  netEl.innerText = (net > 0 ? "+" : "") + net.toLocaleString("ru-RU") + " ₽";
+  netEl.style.color = net < 0 ? "#f87171" : (net > 0 ? "#4ade80" : "#38bdf8");
+}
+
+function actSaveInventory() {
+  var counted = [];
+  var shortage = 0, surplus = 0;
+
+  (store.allPriceItems || []).forEach(function(item) {
+    var key = item.name.toLowerCase();
+    if (invDraftMap[key] === undefined || invDraftMap[key] === "") return;
+    var book = Number(item.stock) || 0;
+    var fact = Number(invDraftMap[key]) || 0;
+    var diff = Math.round((fact - book) * 1000) / 1000;
+    var diffSum = Math.round(diff * (Number(item.cost) || 0));
+    if (diffSum < 0) shortage += Math.abs(diffSum);
+    else if (diffSum > 0) surplus += diffSum;
+
+    counted.push({
+      name: item.name, unit: item.unit, bookQty: book, factQty: fact,
+      diff: diff, cost: Number(item.cost) || 0, diffSum: diffSum
+    });
+  });
+
+  if (counted.length === 0) {
+    alert("Вы не ввели ни одного фактического остатка!"); return;
+  }
+
+  var net = surplus - shortage;
+  var msg = "Провести инвентаризацию по " + counted.length + " поз.?\n" +
+    "🔴 Недостача: -" + shortage.toLocaleString("ru-RU") + " ₽\n" +
+    "🟢 Излишек: +" + surplus.toLocaleString("ru-RU") + " ₽\n" +
+    "⚖️ Баланс: " + (net > 0 ? "+" : "") + net.toLocaleString("ru-RU") + " ₽\n\n" +
+    "Остатки склада будут обновлены под фактические!";
+  if (!confirm(msg)) return;
+
+  var now = new Date();
+  var opId = uid_("inv");
+  db.collection("pos_ops").doc(opId).set({
+    id: opId, type: "inventory", ts: now.getTime(), dateStr: fmtDateTime_(now), shortDate: fmtDateRu_(now),
+    items: counted, totalShortage: shortage, totalSurplus: surplus, netDiff: net,
+    note: document.getElementById("inpInvNote").value.trim()
+  });
+
+  alert("✅ Инвентаризация проведена! Склад обновлён.");
+  showScreen("scrStock");
+}
+</script>
+</body>
+</html> 

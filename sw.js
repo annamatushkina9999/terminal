@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moya-pos-v3';
+const CACHE_NAME = 'moya-pos-v4';
 const URLS = ['/terminal/', '/terminal/index.html', '/terminal/manifest.json'];
 
 self.addEventListener('install', event => {

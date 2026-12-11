@@ -15,6 +15,7 @@
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 body { background: #0b132b; color: #f8fafc; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -3513,6 +3514,37 @@ function actSaveInventory() {
   alert("✅ Инвентаризация проведена! Склад обновлён.");
   showScreen("scrStock");
 }
+</script>
+<div id="authLockScreen" style="position:fixed;inset:0;background:#0b132b;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#1c2541;padding:28px;border-radius:16px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,0.6);color:#fff;font-family:sans-serif;">
+    <h2 style="margin:0 0 8px;color:#38bdf8;font-size:20px;text-align:center;">🔐 Вход в МОЯ POS</h2>
+    <p style="margin:0 0 18px;color:#94a3b8;font-size:13px;text-align:center;">Введите логин и пароль для доступа к базе</p>
+    <input id="inpAuthEmail" type="email" placeholder="Email (например, kassa@impuls.ru)" style="width:100%;padding:12px;margin-bottom:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px;box-sizing:border-box;">
+    <input id="inpAuthPass" type="password" placeholder="Пароль" style="width:100%;padding:12px;margin-bottom:14px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px;box-sizing:border-box;">
+    <div id="authErrText" style="color:#f87171;font-size:13px;margin-bottom:12px;min-height:18px;text-align:center;"></div>
+    <button onclick="loginToPos()" style="width:100%;padding:14px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:bold;font-size:16px;cursor:pointer;">ВОЙТИ В КАССУ</button>
+  </div>
+</div>
+
+<script>
+  firebase.auth().onAuthStateChanged(function(user) {
+    var lock = document.getElementById('authLockScreen');
+    if (user) {
+      if (lock) lock.style.display = 'none';
+    } else {
+      if (lock) lock.style.display = 'flex';
+    }
+  });
+
+  function loginToPos() {
+    var email = document.getElementById('inpAuthEmail').value.trim();
+    var pass = document.getElementById('inpAuthPass').value;
+    var err = document.getElementById('authErrText');
+    err.textContent = 'Проверка...';
+    firebase.auth().signInWithEmailAndPassword(email, pass)
+      .then(function() { err.textContent = ''; })
+      .catch(function(e) { err.textContent = 'Неверный логин или пароль'; });
+  }
 </script>
 </body>
 </html> 
